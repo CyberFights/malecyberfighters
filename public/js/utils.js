@@ -325,7 +325,9 @@ function renderProfilePhotoGallery(container, photos, emptyText = 'No extra phot
  * mobile, so leaving them open makes it look like nothing happened.
  */
 function closeUserBrowsingPopups() {
-  ['modalViewProfile', 'modalRoster', 'dmSidebar', 'roomsSidebar', 'profileCardPopup'].forEach(id => {
+  const ids = ['modalViewProfile', 'modalRoster', 'roomsSidebar', 'profileCardPopup'];
+  if (!document.getElementById('dmChatPane')) ids.push('dmSidebar');
+  ids.forEach(id => {
     document.querySelectorAll(`[id="${id}"]`).forEach(el => {
       el.style.display = 'none';
     });
@@ -573,6 +575,19 @@ function clearUnread(user) {
    the existing document.getElementById proxy and binds search input once.
 --------------------------------------------------------------- */
 
+function syncActiveDMListItem(partner) {
+  const listContainer = $("dmSidebarList");
+  if (!listContainer) return;
+  listContainer.querySelectorAll('.dm-sidebar-item, .dm-row').forEach(el => {
+    const isActive = !!partner && el.dataset.dmPartner === partner;
+    el.classList.toggle('active', isActive);
+    if (isActive) el.setAttribute('aria-current', 'true');
+    else el.removeAttribute('aria-current');
+  });
+}
+
+window.syncActiveDMListItem = syncActiveDMListItem;
+
 async function updateDMListSidebar() {
   const sidebar = $("dmSidebar");
   if (!sidebar) return;
@@ -599,36 +614,60 @@ async function updateDMListSidebar() {
     });
     const data = await res.json();
     const partners = (data.partners || []).filter(p => p && p !== user.username);
+    const activePartner = window.activeDmPartner || null;
+    if (activePartner && activePartner !== user.username && !partners.includes(activePartner)) {
+      partners.unshift(activePartner);
+    }
 
     const target = listContainer || (() => { const el = document.createElement('div'); el.id = 'dmSidebarList'; sidebar.appendChild(el); return el; })();
 
     const renderList = (filterTerm = '') => {
       target.innerHTML = '';
       const q = filterTerm.trim().toLowerCase();
+      const currentActive = window.activeDmPartner || null;
 
       partners.forEach(other => {
         if (q && !other.toLowerCase().includes(q)) return;
 
         const item = document.createElement('div');
         item.className = 'dm-sidebar-item';
+        item.dataset.dmPartner = other;
+        item.setAttribute('role', 'button');
+        item.tabIndex = 0;
+        if (currentActive === other) {
+          item.classList.add('active');
+          item.setAttribute('aria-current', 'true');
+        }
 
         if (other === 'SYSTEM') {
           item.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <div style="flex:1;min-width:0">🔔 System</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-width:0">
+              <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🔔 System</div>
               ${unread[other] ? `<span class="dm-unread-badge">${unread[other]}</span>` : ''}
             </div>
           `;
         } else {
           item.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <div style="flex:1;min-width:0"><span style="font-weight:700">@${escapeHtml(other)}</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-width:0">
+              <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="font-weight:700">@${escapeHtml(other)}</span></div>
               ${unread[other] ? `<span class="dm-unread-badge">${unread[other]}</span>` : ''}
             </div>
           `;
         }
 
-        item.addEventListener('click', () => { if (typeof openPrivateWindow === 'function') openPrivateWindow(other); if (sidebar && sidebar.style) sidebar.style.display = 'none'; });
+        const selectPartner = () => {
+          if (typeof openPrivateWindow === 'function') openPrivateWindow(other);
+          if (!document.getElementById('dmChatPane') && sidebar && sidebar.style) {
+            sidebar.style.display = 'none';
+          }
+        };
+        item.addEventListener('click', selectPartner);
+        item.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectPartner();
+          }
+        });
         target.appendChild(item);
       });
 

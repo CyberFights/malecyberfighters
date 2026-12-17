@@ -438,7 +438,7 @@ textarea:focus-visible,
    ============================================================ */
 .modal-overlay,
 .list-popup-overlay,
-#dmSidebar,
+#dmSidebar:not(.dm-combined-list-pane),
 #roomsSidebar,
 .side-panel {
   position: fixed;
@@ -456,7 +456,7 @@ textarea:focus-visible,
 
 .modal-overlay.open,
 .list-popup-overlay.open,
-#dmSidebar.open,
+#dmSidebar:not(.dm-combined-list-pane).open,
 #roomsSidebar.open,
 .side-panel.open {
   display: flex;
@@ -488,6 +488,140 @@ textarea:focus-visible,
 #roomsSidebar .list-popup-panel {
   width: min(560px, 92vw);
   max-height: min(78vh, 680px);
+}
+
+#dmSidebar .list-popup-panel.dm-combined-panel {
+  width: min(920px, 96vw);
+  max-width: 96vw;
+  height: min(86vh, calc(var(--app-height, 100dvh) - 20px));
+  max-height: calc(var(--app-height, 100dvh) - 20px);
+  padding: 0;
+  gap: 0;
+}
+
+#dmSidebar .dm-combined-panel .side-panel-header {
+  padding: 10px 14px;
+}
+
+.dm-combined-body {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dm-combined-list-pane {
+  width: 220px;
+  flex: 0 0 220px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-right: 1px solid rgba(56, 189, 248, .22);
+  background: rgba(6, 11, 20, .55);
+  box-sizing: border-box;
+}
+
+.dm-list-heading {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 2px 0;
+}
+
+.dm-combined-chat-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.dm-combined-chat-pane .chat-body {
+  flex-direction: column;
+}
+
+.dm-empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+.dm-empty-icon { font-size: 28px; line-height: 1; }
+.dm-empty-title { font-weight: 700; font-size: 15px; color: #e2e8f0; }
+
+.dm-combined-popup.dm-no-partner #dmCall,
+.dm-combined-popup.dm-no-partner #dmStory,
+.dm-combined-popup.dm-no-partner #dmClear,
+.dm-combined-popup.dm-no-partner .dm-combined-chat-pane .chat-body,
+.dm-combined-popup.dm-no-partner .dm-combined-chat-pane #dmTyping,
+.dm-combined-popup.dm-no-partner .dm-combined-chat-pane .chat-input {
+  display: none !important;
+}
+
+.dm-combined-chat-pane .pm-window {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.dm-combined-chat-pane .pm-window .pm-close {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dm-combined-list-pane {
+    width: 140px;
+    flex: 0 0 140px;
+    padding: 8px;
+  }
+  .dm-combined-chat-pane .pm-window .pm-input,
+  .dm-combined-chat-pane .chat-input {
+    flex-wrap: wrap;
+  }
+  .dm-combined-chat-pane .pm-window .pm-input input[type="text"],
+  .dm-combined-chat-pane .chat-input input[type="text"] {
+    flex: 1 1 calc(100% - 80px);
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .dm-combined-list-pane {
+    width: 112px;
+    flex: 0 0 112px;
+    padding: 6px;
+    gap: 6px;
+  }
+  .dm-combined-list-pane .dm-row,
+  .dm-combined-list-pane .dm-sidebar-item {
+    padding: 8px 6px;
+    font-size: 12px;
+    gap: 6px;
+  }
 }
 
 @keyframes listPopupIn {
@@ -561,6 +695,12 @@ textarea:focus-visible,
   background: rgba(56, 189, 248, .12);
   border-color: rgba(56, 189, 248, .32);
   transform: translateY(-1px);
+}
+
+.dm-row.active, .dm-sidebar-item.active {
+  background: rgba(56, 189, 248, .22);
+  border-color: rgba(125, 211, 252, .7);
+  box-shadow: inset 3px 0 0 #38bdf8;
 }
 
 .dm-row > *:first-child,
@@ -1328,17 +1468,16 @@ textarea:focus-visible,
 @media (max-width: 768px) {
   .modal-overlay,
   .list-popup-overlay,
-  #dmSidebar,
+  #dmSidebar:not(.dm-combined-list-pane),
   #roomsSidebar,
   .side-panel {
-    padding: 14px;
+    padding: 10px;
     background: rgba(2, 6, 23, .84);
     align-items: center;
     justify-content: center;
   }
 
   .list-popup-panel,
-  #dmSidebar .list-popup-panel,
   #roomsSidebar .list-popup-panel {
     width: min(94vw, 560px);
     max-width: 94vw;
@@ -1354,13 +1493,12 @@ textarea:focus-visible,
   
   .modal-overlay,
   .list-popup-overlay,
-  #dmSidebar,
+  #dmSidebar:not(.dm-combined-list-pane),
   #roomsSidebar {
-    padding: 10px;
+    padding: 8px;
   }
 
   .list-popup-panel,
-  #dmSidebar .list-popup-panel,
   #roomsSidebar .list-popup-panel {
     width: 96vw;
     max-width: 96vw;
@@ -1947,7 +2085,7 @@ h3{
 /* Dimmed stage makes the raised panel and its cast shadow readable. */
 .modal-overlay,
 .forum-overlay,
-#dmSidebar,
+#dmSidebar:not(.dm-combined-list-pane),
 #roomsSidebar,
 #modalLogin,
 #modalRegister,
@@ -3415,7 +3553,7 @@ h3{
 #assistancePopup,
 #modalViewProfile,
 #modalAccountSettings,
-#dmSidebar,
+#dmSidebar:not(.dm-combined-list-pane),
 #roomsSidebar,
 #forumsPopup,
 #newForumModal,

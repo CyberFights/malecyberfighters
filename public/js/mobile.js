@@ -938,7 +938,7 @@ function mobileImgSrc(value) {
     hide($("mainUI"));
     hide($("chatPopup"));
     hide($("dmPopup"));
-    hide($("dmSidebar"));
+    if ($("dmSidebar") && !$("dmSidebar").closest("#dmPopup")) hide($("dmSidebar"));
     hide($("roomsSidebar"));
     hide($("roomChatPopup"));
     showAuthScreen();
@@ -1924,6 +1924,42 @@ function mobileImgSrc(value) {
     }
   }
 
+  function syncMobileActiveDmItem(partner) {
+    const list = $("dmSidebarList");
+    if (!list) return;
+    list.querySelectorAll(".dm-row, .dm-sidebar-item").forEach(el => {
+      const isActive = !!partner && el.dataset.dmPartner === partner;
+      el.classList.toggle("active", isActive);
+      if (isActive) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
+    });
+  }
+
+  function openDmHub() {
+    const popup = $("dmPopup");
+    if (!popup) return;
+    const sidebar = $("dmSidebar");
+    if (sidebar && sidebar.closest("#dmPopup")) sidebar.style.display = "";
+
+    const activePartner = state.dmPartner || currentDmPartner || popup.dataset.partner || "";
+    const empty = $("dmEmptyState");
+    const title = $("dmTitle");
+
+    if (!activePartner) {
+      popup.classList.add("dm-no-partner");
+      if (title) title.textContent = "Direct Messages";
+      if (empty) empty.style.display = "flex";
+    } else {
+      popup.classList.remove("dm-no-partner");
+      if (empty) empty.style.display = "none";
+    }
+
+    showId("dmPopup");
+    updateDmSidebar();
+    renderDmBadge();
+    updateDMBadge();
+  }
+
   async function updateDmSidebar() {
     const list = $("dmSidebarList");
     if (!list) return;
@@ -1937,7 +1973,12 @@ function mobileImgSrc(value) {
     try {
       const data = await postJSON("/api/dm/partners", { username: s.username });
       const filter = (($("dmSearch") && $("dmSearch").value) || "").trim().toLowerCase();
-      const partners = (data.partners || []).filter(p => !filter || p.toLowerCase().includes(filter));
+      const rawPartners = (data.partners || []).filter(p => p && p !== s.username);
+      const activePartner = state.dmPartner || currentDmPartner || null;
+      if (activePartner && activePartner !== s.username && !rawPartners.includes(activePartner)) {
+        rawPartners.unshift(activePartner);
+      }
+      const partners = rawPartners.filter(p => !filter || p.toLowerCase().includes(filter));
 
       list.innerHTML = "";
       if (!partners.length) {
@@ -1948,6 +1989,11 @@ function mobileImgSrc(value) {
       partners.forEach(other => {
         const item = document.createElement("div");
         item.className = "dm-row";
+        item.dataset.dmPartner = other;
+        if (activePartner === other) {
+          item.classList.add("active");
+          item.setAttribute("aria-current", "true");
+        }
         const unread = state.dmUnread[other];
         const user = directoryUser(other) || { username: other, display: other };
         item.innerHTML = `
@@ -1974,14 +2020,23 @@ function mobileImgSrc(value) {
     if (username === s.username) return alert("You cannot message yourself.");
 
     state.dmPartner = username;
+    currentDmPartner = username;
     delete state.dmUnread[username];
     clearUnread(username);
     markDmConversationRead(username);
     renderDmBadge();
+    updateDMBadge();
 
     const popup = $("dmPopup");
     if (!popup) return;
     popup.dataset.partner = username;
+    popup.classList.remove("dm-no-partner");
+
+    const sidebar = $("dmSidebar");
+    if (sidebar && sidebar.closest("#dmPopup")) sidebar.style.display = "";
+    const empty = $("dmEmptyState");
+    if (empty) empty.style.display = "none";
+    syncMobileActiveDmItem(username);
 
     const title = $("dmTitle");
     if (title) title.textContent = "@" + username;
@@ -1991,9 +2046,10 @@ function mobileImgSrc(value) {
 
     hideId("modalRoster");
     hideId("modalViewProfile");
-    hideId("dmSidebar");
+    if (sidebar && !sidebar.closest("#dmPopup")) hideId("dmSidebar");
     hideId("roomsSidebar");
     showId("dmPopup");
+    updateDmSidebar();
 
     const body = $("dmMessages");
     if (body) body.innerHTML = '<div class="small muted">Loading…</div>';
@@ -2024,6 +2080,9 @@ function mobileImgSrc(value) {
   function closeDm() {
     state.dmPartner = null;
     currentDmPartner = null;
+    const popup = $("dmPopup");
+    if (popup) popup.dataset.partner = "";
+    syncMobileActiveDmItem(null);
     destroyDmHistoryBack();
     hideId("dmPopup");
   }
@@ -2845,8 +2904,8 @@ function mobileImgSrc(value) {
     bindRosterDelegation();
 
     /* DMs */
-    on($("btnDMs"), "click", () => { showId("dmSidebar"); updateDmSidebar(); });
-    on($("closeDmSidebar"), "click", () => hideId("dmSidebar"));
+    on($("btnDMs"), "click", openDmHub);
+    on($("closeDmSidebar"), "click", closeDm);
     on($("dmSearch"), "input", debounce(updateDmSidebar, 200));
     on($("dmCall"), "click", () => {
       const partner = state.dmPartner || $("dmPopup")?.dataset.partner;
@@ -3137,7 +3196,7 @@ socket.on("forceLogout", ({ reason } = {}) => {
   if (mainUI) mainUI.style.display = 'none';
   if (chatPopup) chatPopup.style.display = 'none';
   if (dmPopup) dmPopup.style.display = 'none';
-  if (dmSidebar) dmSidebar.style.display = 'none';
+  if (dmSidebar && !dmSidebar.closest('#dmPopup')) dmSidebar.style.display = 'none';
   if (roomsSidebar) roomsSidebar.style.display = 'none';
   if (roomChatPopup) roomChatPopup.style.display = 'none';
 
@@ -3511,8 +3570,16 @@ function openPrivateWindow(targetUsername) {
   if (!popup || !body) return;
 
   // Set current partner
+  state.dmPartner = targetUsername;
   currentDmPartner = targetUsername;
   popup.dataset.partner = targetUsername;
+  popup.classList.remove("dm-no-partner");
+
+  const sidebar = document.getElementById("dmSidebar");
+  if (sidebar && sidebar.closest("#dmPopup")) sidebar.style.display = "";
+  const empty = document.getElementById("dmEmptyState");
+  if (empty) empty.style.display = "none";
+  syncMobileActiveDmItem(targetUsername);
 
   // Set title
   if (title) title.textContent = "@" + targetUsername;
@@ -3525,6 +3592,7 @@ function openPrivateWindow(targetUsername) {
   delete state.dmUnread[targetUsername];
   markDmConversationRead(targetUsername);
   if (window.updateDMListSidebar) updateDMListSidebar();
+  updateDmSidebar();
   updateDMBadge();
   renderDmBadge();
 
@@ -3545,8 +3613,8 @@ function openPrivateWindow(targetUsername) {
   });
 
   // Close the popups the DM may have been launched from so the conversation is
-  // not hidden behind the profile card, roster or DM list.
-  ["modalRoster", "modalViewProfile", "dmSidebar", "roomsSidebar"].forEach(id => {
+  // not hidden behind the profile card, roster or rooms list.
+  ["modalRoster", "modalViewProfile", "roomsSidebar"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = "none";
   });
@@ -3945,8 +4013,12 @@ socket.on("stopTypingDM", ({ from }) => {
 // Close DM popup
 document.getElementById("dmClose")?.addEventListener("click", () => {
   const popup = document.getElementById("dmPopup");
-  if (popup) popup.style.display = "none";
+  if (popup) {
+    popup.style.display = "none";
+    popup.dataset.partner = "";
+  }
   currentDmPartner = null;
+  if (typeof syncMobileActiveDmItem === "function") syncMobileActiveDmItem(null);
   destroyDmHistoryBack();
 });
 
@@ -4306,7 +4378,12 @@ window.loadAnalytics = async function loadAnalytics() {
 ============================================================ */
 
 document.getElementById("btnDMs")?.addEventListener("click", () => {
+  const popup = document.getElementById("dmPopup");
   const panel = document.getElementById("dmSidebar");
+  if (popup && panel && popup.contains(panel)) {
+    openDmHub();
+    return;
+  }
   if (!panel) return;
   panel.style.display = "flex";
   if (window.updateDMListSidebar) window.updateDMListSidebar();
@@ -4553,7 +4630,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-["dmSidebar", "roomsSidebar"].forEach(id => {
+["roomsSidebar"].forEach(id => {
   const popup = $(id);
   if (!popup) return;
   popup.addEventListener("click", e => {
@@ -4563,7 +4640,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  hideId("dmSidebar");
+  if ($("dmPopup") && $("dmPopup").style.display !== "none") closeDm();
   hideId("roomsSidebar");
 });
 

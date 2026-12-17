@@ -218,6 +218,35 @@ async function uploadDMClip(targetUsername, file) {
 
 /* ---------- Open DM Window ---------- */
 
+const pmDrafts = new Map();
+if (typeof window !== "undefined") window.activeDmPartner = window.activeDmPartner || null;
+
+function closeActiveDMChat() {
+  const chatPane = document.getElementById("dmChatPane");
+  if (!chatPane) return;
+
+  chatPane.querySelectorAll(".pm-window").forEach(win => {
+    const partner = win.id.startsWith("pmWindow_") ? win.id.slice("pmWindow_".length) : null;
+    if (partner) {
+      const input = document.getElementById("pmInput_" + partner);
+      if (input) {
+        if (input.value) pmDrafts.set(partner, input.value);
+        else pmDrafts.delete(partner);
+      }
+      destroyPmScrollBack(partner);
+    }
+    win.remove();
+  });
+
+  window.activeDmPartner = null;
+  if (typeof window.syncActiveDMListItem === "function") window.syncActiveDMListItem(null);
+
+  const emptyState = document.getElementById("dmEmptyState");
+  if (emptyState) emptyState.style.display = "flex";
+}
+
+window.closeActiveDMChat = closeActiveDMChat;
+
 function openPrivateWindow(targetUsername) {
   const s = getSession();
   if (!s) {
@@ -229,30 +258,67 @@ function openPrivateWindow(targetUsername) {
     return;
   }
 
-  // Get the profile card / roster / DM list out of the way — they overlay the
-  // DM window on mobile, so the conversation would open behind them.
+  // Get the profile card / roster / rooms out of the way so the DM view
+  // is not hidden behind them.
   if (typeof window.closeUserBrowsingPopups === "function") window.closeUserBrowsingPopups();
 
+  const dmSidebar = document.getElementById("dmSidebar");
+  const dmChatPane = document.getElementById("dmChatPane");
+  const isCombined = !!(dmSidebar && dmChatPane);
+
+  if (isCombined) {
+    dmSidebar.style.display = "flex";
+    const emptyState = document.getElementById("dmEmptyState");
+    if (emptyState) emptyState.style.display = "none";
+  }
+
   const existing = document.getElementById("pmWindow_" + targetUsername);
-  if (existing) {
+  if (existing && (!isCombined || dmChatPane.contains(existing))) {
     existing.style.display = "flex";
-    bringPmToFront(existing);
+    if (!isCombined) bringPmToFront(existing);
+    window.activeDmPartner = targetUsername;
+    if (typeof window.syncActiveDMListItem === "function") window.syncActiveDMListItem(targetUsername);
     clearUnread(targetUsername);
     markConversationRead(targetUsername);
     if (window.updateDMListSidebar) updateDMListSidebar();
     updateDMBadge();
+    const existingInput = document.getElementById("pmInput_" + targetUsername);
+    if (existingInput && isCombined) {
+      try { existingInput.focus({ preventScroll: true }); } catch (e) {}
+    }
     return;
+  }
+
+  if (isCombined) {
+    // Switching conversations in the split DM pane replaces the right-side chat
+    // while keeping the DM list visible on the left.
+    dmChatPane.querySelectorAll(".pm-window").forEach(win => {
+      const prevPartner = win.id.startsWith("pmWindow_") ? win.id.slice("pmWindow_".length) : null;
+      if (prevPartner) {
+        const prevInput = document.getElementById("pmInput_" + prevPartner);
+        if (prevInput) {
+          if (prevInput.value) pmDrafts.set(prevPartner, prevInput.value);
+          else pmDrafts.delete(prevPartner);
+        }
+        destroyPmScrollBack(prevPartner);
+      }
+      win.remove();
+    });
+    window.activeDmPartner = targetUsername;
+    if (typeof window.syncActiveDMListItem === "function") window.syncActiveDMListItem(targetUsername);
   }
 
   const pmWindow = document.createElement("div");
   pmWindow.className = "pm-window";
   pmWindow.id = "pmWindow_" + targetUsername;
 
-  // Cascade offset when multiple DM popups are open (desktop only)
-  const openCount = document.querySelectorAll('.pm-window').length;
-  if (openCount > 0 && window.innerWidth > 768) {
-    const offset = (openCount % 6) * 28;
-    pmWindow.dataset.cascadeOffset = String(offset);
+  // Cascade offset when multiple standalone DM popups are open (desktop only)
+  if (!isCombined) {
+    const openCount = document.querySelectorAll('.pm-window').length;
+    if (openCount > 0 && window.innerWidth > 768) {
+      const offset = (openCount % 6) * 28;
+      pmWindow.dataset.cascadeOffset = String(offset);
+    }
   }
 
   pmWindow.innerHTML = `
@@ -293,29 +359,37 @@ function openPrivateWindow(targetUsername) {
     </div>
   `;
 
-  document.body.appendChild(pmWindow);
+  if (isCombined) {
+    dmChatPane.appendChild(pmWindow);
+    const input = document.getElementById("pmInput_" + targetUsername);
+    if (input && pmDrafts.has(targetUsername)) {
+      input.value = pmDrafts.get(targetUsername);
+    }
+  } else {
+    document.body.appendChild(pmWindow);
 
-  // Make movable (desktop only) and bring to front
-  bringPmToFront(pmWindow);
-  makePmWindowDraggable(pmWindow);
+    // Make movable (desktop only) and bring to front
+    bringPmToFront(pmWindow);
+    makePmWindowDraggable(pmWindow);
 
-  // Apply cascade offset visually after first layout (desktop only)
-  if (pmWindow.dataset.cascadeOffset && window.innerWidth > 768) {
-    const offset = parseInt(pmWindow.dataset.cascadeOffset, 10) || 0;
-    // Convert right/bottom to left/top for offset handling
-    requestAnimationFrame(() => {
-      const rect = pmWindow.getBoundingClientRect();
-      // Only apply if still anchored to right/bottom (not yet dragged)
-      if (pmWindow.style.right !== 'auto') {
-        const newLeft = Math.max(0, rect.left - offset);
-        const newTop = Math.max(0, rect.top - offset);
-        pmWindow.style.left = newLeft + 'px';
-        pmWindow.style.top = newTop + 'px';
-        pmWindow.style.right = 'auto';
-        pmWindow.style.bottom = 'auto';
-        pmWindow.style.transform = '';
-      }
-    });
+    // Apply cascade offset visually after first layout (desktop only)
+    if (pmWindow.dataset.cascadeOffset && window.innerWidth > 768) {
+      const offset = parseInt(pmWindow.dataset.cascadeOffset, 10) || 0;
+      // Convert right/bottom to left/top for offset handling
+      requestAnimationFrame(() => {
+        const rect = pmWindow.getBoundingClientRect();
+        // Only apply if still anchored to right/bottom (not yet dragged)
+        if (pmWindow.style.right !== 'auto') {
+          const newLeft = Math.max(0, rect.left - offset);
+          const newTop = Math.max(0, rect.top - offset);
+          pmWindow.style.left = newLeft + 'px';
+          pmWindow.style.top = newTop + 'px';
+          pmWindow.style.right = 'auto';
+          pmWindow.style.bottom = 'auto';
+          pmWindow.style.transform = '';
+        }
+      });
+    }
   }
 
   const typing = document.createElement("div");
@@ -326,8 +400,12 @@ function openPrivateWindow(targetUsername) {
   pmWindow.querySelector(".pm-body").appendChild(typing);
 
   pmWindow.querySelector(".pm-close").addEventListener("click", () => {
-    destroyPmScrollBack(targetUsername);
-    pmWindow.remove();
+    if (isCombined) {
+      closeActiveDMChat();
+    } else {
+      destroyPmScrollBack(targetUsername);
+      pmWindow.remove();
+    }
   });
 
   pmWindow.querySelector(".pm-clear").addEventListener("click", async () => {
@@ -421,7 +499,8 @@ pmWindow.querySelector(".pm-story").addEventListener("click", () => {
 
   loadDMHistory(s.username, targetUsername).then(page => {
     const body = document.getElementById("pmBody_" + targetUsername);
-    if (body) body._history = page.messages;
+    if (!body) return;
+    body._history = page.messages;
     renderPMHistory(targetUsername, page.messages);
     attachPmScrollBack(targetUsername, page);
   });
@@ -460,6 +539,7 @@ function sendPM(targetUsername) {
     })
   })) {
     input.value = "";
+    pmDrafts.delete(targetUsername);
     return;
   }
 
@@ -471,6 +551,7 @@ function sendPM(targetUsername) {
 
   socket.emit("privateMessage", message);
   input.value = "";
+  pmDrafts.delete(targetUsername);
 }
 
 /* ---------- Render DM History ---------- */
@@ -847,7 +928,11 @@ socket.on("privateMessage", pm => {
   }
 
   const body = document.getElementById("pmBody_" + other);
-  const windowOpen = !!document.getElementById("pmWindow_" + other);
+  const pmWin = document.getElementById("pmWindow_" + other);
+  const dmSidebar = document.getElementById("dmSidebar");
+  const dmChatPane = document.getElementById("dmChatPane");
+  const sidebarVisible = !dmSidebar || !dmChatPane || dmSidebar.style.display !== "none";
+  const windowOpen = !!(pmWin && sidebarVisible);
 
   if (body && windowOpen) {
     const existing = body._history || [];

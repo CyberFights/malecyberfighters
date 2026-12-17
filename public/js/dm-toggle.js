@@ -8,6 +8,9 @@ function closeListPopup(id) {
   const panel = document.getElementById(id);
   if (!panel) return;
   panel.style.display = "none";
+  if (id === "dmSidebar" && typeof window.closeActiveDMChat === "function") {
+    window.closeActiveDMChat();
+  }
 }
 
 document.getElementById("btnDMs")?.addEventListener("click", () => {

@@ -22,6 +22,15 @@ function closeListPopup(id) {
 }
 
 document.getElementById("btnDMs")?.addEventListener("click", () => {
+  const popup = document.getElementById("dmPopup");
+  const sidebar = document.getElementById("dmSidebar");
+  if (popup && sidebar && popup.contains(sidebar)) {
+    popup.style.display = "flex";
+    if (!popup.dataset.partner) popup.classList.add("dm-no-partner");
+    if (window.updateDMListSidebar) window.updateDMListSidebar();
+    if (window.updateDMBadge) window.updateDMBadge();
+    return;
+  }
   openListPopup("dmSidebar");
   if (window.updateDMListSidebar) window.updateDMListSidebar();
   if (window.updateDMBadge) window.updateDMBadge();

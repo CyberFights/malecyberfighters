@@ -153,7 +153,7 @@ function logout(){
   if (mainUI) mainUI.style.display = 'none';
   if (chatPopup) chatPopup.style.display = 'none';
   if (dmPopup) dmPopup.style.display = 'none';
-  if (dmSidebar) dmSidebar.style.display = 'none';
+  if (dmSidebar && !dmSidebar.closest('#dmPopup')) dmSidebar.style.display = 'none';
   if (roomsSidebar) roomsSidebar.style.display = 'none';
   if (roomChatPopup) roomChatPopup.style.display = 'none';
 
