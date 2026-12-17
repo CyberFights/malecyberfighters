@@ -19,8 +19,10 @@ const MOBILE_HTML = fs.readFileSync(path.join(ROOT, 'public', 'mobile.html'), 'u
 
 const UTILS_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'utils.js'), 'utf8');
 const SCROLL_BACK_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'scroll-back.js'), 'utf8');
+const CHAT_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'chat.js'), 'utf8');
 const PM_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'pm.js'), 'utf8');
 const DM_TOGGLE_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'dm-toggle.js'), 'utf8');
+const DESKTOP_CSS = fs.readFileSync(path.join(ROOT, 'public', 'css', 'desktop.css'), 'utf8');
 
 const MOBILE_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'mobile.js'), 'utf8');
 const AUTH_ERRORS_SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'auth-errors.js'), 'utf8');
@@ -70,7 +72,7 @@ async function startDesktopShell(username = 'bob', { partners = ['alice', 'carol
       const messages = histories[body.b] || [];
       return { ok: true, json: async () => ({ ok: true, messages, oldest: null, hasMore: false }) };
     }
-    return { ok: true, json: async () => ({ ok: true }) };
+    return { ok: true, json: async () => ({ ok: true, messages: [], partners: [], users: [] }) };
   };
 
   const socket = connectClient(url, { transports: ['websocket'] });
@@ -304,6 +306,73 @@ test('mobile shell combines the DM list on the left and switches chat on the rig
     await waitFor(() => (doc.getElementById('dmMessages')?.textContent || '').includes('Mobile Carol msg'));
     assert.ok(carolRow().classList.contains('active'));
     assert.ok(!aliceRow().classList.contains('active'));
+  } finally {
+    await app.close();
+  }
+});
+
+test('desktop DM window is moveable and shares the same z-index level as Arena chat', async () => {
+  const app = await startDesktopShell('bob', { partners: ['alice'] });
+
+  try {
+    const { win, doc } = app;
+    win.eval(CHAT_SRC);
+
+    // Ensure viewport bounds allow dragging in JSDOM
+    Object.defineProperty(win, 'innerWidth', { value: 1400, configurable: true });
+    Object.defineProperty(win, 'innerHeight', { value: 900, configurable: true });
+
+    const dmSidebar = doc.getElementById('dmSidebar');
+    const chatPopup = doc.getElementById('chatPopup');
+
+    assert.ok(dmSidebar.classList.contains('dm-combined-window'), 'DM window uses floating window class');
+    assert.ok(!dmSidebar.classList.contains('modal-overlay'), 'DM window is not a blocking modal overlay');
+    assert.match(DESKTOP_CSS, /#dmSidebar\.dm-combined-window\{[^}]*z-index:50;/, 'DM window shares base z-index 50 with .chat-popup');
+
+    dmSidebar.getBoundingClientRect = () => ({ left: 28, top: 252, width: 760, height: 620, right: 788, bottom: 872 });
+    Object.defineProperty(dmSidebar, 'offsetWidth', { value: 760, configurable: true });
+    Object.defineProperty(dmSidebar, 'offsetHeight', { value: 620, configurable: true });
+    chatPopup.getBoundingClientRect = () => ({ left: 722, top: 252, width: 650, height: 620, right: 1372, bottom: 872 });
+    Object.defineProperty(chatPopup, 'offsetWidth', { value: 650, configurable: true });
+    Object.defineProperty(chatPopup, 'offsetHeight', { value: 620, configurable: true });
+
+    // Open Arena Chat, then open DM Window — DM Window rises above Arena Chat in the 50+ band
+    doc.getElementById('btnOpenChat').click();
+    const zChatFirst = Number(chatPopup.style.zIndex);
+    assert.ok(zChatFirst > 50 && zChatFirst < 9900, `Arena Chat z-index (${zChatFirst}) is in the chat layer`);
+
+    doc.getElementById('btnDMs').click();
+    const zDmSecond = Number(dmSidebar.style.zIndex);
+    assert.ok(zDmSecond > zChatFirst && zDmSecond < 9900, `DM window (${zDmSecond}) rises above Arena Chat (${zChatFirst}) while staying below modals`);
+
+    // Clicking Arena Chat brings Arena Chat back above the DM window
+    chatPopup.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 800, clientY: 300 }));
+    const zChatRaised = Number(chatPopup.style.zIndex);
+    assert.ok(zChatRaised > zDmSecond && zChatRaised < 9900, 'clicking Arena Chat brings it above the DM window');
+    doc.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true }));
+
+    // Dragging the DM window header moves the DM window and brings it back to front
+    const header = dmSidebar.querySelector('.side-panel-header');
+    header.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 120, clientY: 270 }));
+    assert.ok(dmSidebar.classList.contains('dm-dragging'));
+    assert.ok(Number(dmSidebar.style.zIndex) > zChatRaised, 'dragging DM window raises it above Arena Chat');
+
+    doc.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 270, clientY: 220 }));
+    assert.equal(dmSidebar.style.left, '178px');
+    assert.equal(dmSidebar.style.top, '202px');
+
+    // Clamps inside viewport bounds if dragged past the bottom/right edge
+    doc.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 2000, clientY: 2000 }));
+    assert.equal(dmSidebar.style.left, '640px');
+    assert.equal(dmSidebar.style.top, '280px');
+
+    doc.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true }));
+    assert.ok(!dmSidebar.classList.contains('dm-dragging'));
+
+    // Further mousemove after mouseup must not move the window
+    doc.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 400, clientY: 400 }));
+    assert.equal(dmSidebar.style.left, '640px');
+    assert.equal(dmSidebar.style.top, '280px');
   } finally {
     await app.close();
   }

@@ -772,7 +772,9 @@ socket.on('presence', users => {
 ============================================================ */
 $('btnOpenChat')?.addEventListener('click', () => {
   const s = getSession();
-  show($('chatPopup'));
+  const chatPopup = $('chatPopup');
+  show(chatPopup);
+  if (typeof window.bringChatPopupToFront === 'function') window.bringChatPopupToFront(chatPopup);
 
   // chatClosed marks the user offline, so announce the user again every
   // time the public chat is opened before rendering the online list.
@@ -1432,29 +1434,47 @@ function openPrivateWindow(username) {
 }
 
 makeDraggable($('chatPopup'));
+makeDraggable($('roomChatPopup'));
 
 function makeDraggable(el) {
   if (!el) return;
   let offsetX = 0, offsetY = 0, isDown = false;
 
   el.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.message') || e.target.closest('input') || e.target.closest('textarea')) return;
+    if (typeof window.bringChatPopupToFront === 'function') {
+      window.bringChatPopupToFront(el);
+    }
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return;
+    if (e.target.closest('.message') || e.target.closest('input') || e.target.closest('textarea') || e.target.closest('button')) return;
+
+    const rect = el.getBoundingClientRect();
+    if (!el.style.left || el.style.left === 'auto') {
+      el.style.left = rect.left + "px";
+      el.style.top = rect.top + "px";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+    }
 
     isDown = true;
-    offsetX = e.clientX - el.offsetLeft;
-    offsetY = e.clientY - el.offsetTop;
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
     el.style.transition = "none";
   });
 
   document.addEventListener('mouseup', () => {
+    if (!isDown) return;
     isDown = false;
     el.style.transition = "";
   });
 
   document.addEventListener('mousemove', (e) => {
     if (!isDown) return;
-    el.style.left = (e.clientX - offsetX) + "px";
-    el.style.top = (e.clientY - offsetY) + "px";
+    const maxLeft = Math.max(0, window.innerWidth - el.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - el.offsetHeight);
+    const newLeft = Math.max(0, Math.min(e.clientX - offsetX, maxLeft));
+    const newTop = Math.max(0, Math.min(e.clientY - offsetY, maxTop));
+    el.style.left = newLeft + "px";
+    el.style.top = newTop + "px";
   });
 }
 
@@ -1637,6 +1657,7 @@ function openRoomPopup(roomId, roomName) {
   renderRoomMembers([]);
   popup.dataset.room = roomId;
   popup.style.display = 'flex';
+  if (typeof window.bringChatPopupToFront === 'function') window.bringChatPopupToFront(popup);
 
   clearRoomUnread(roomId);
   updateRoomsSidebarBadges();

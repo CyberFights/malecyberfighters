@@ -864,7 +864,7 @@ select {
 
 .modal-overlay,
 .forum-overlay,
-#dmSidebar:not(.dm-combined-list-pane),
+#dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
 #roomsSidebar,
 #modalLogin,
 #modalRegister,
