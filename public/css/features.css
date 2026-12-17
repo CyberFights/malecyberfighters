@@ -622,6 +622,19 @@ html[data-mcf-theme="light"] .actions .nav-group-menu {
   border-color: rgba(10, 60, 110, 0.3);
   box-shadow: 0 12px 40px rgba(15, 40, 80, 0.25);
 }
+html[data-mcf-theme="light"] .dm-combined-list-pane {
+  background: rgba(240, 246, 255, 0.9) !important;
+  border-right-color: rgba(10, 60, 110, 0.18) !important;
+}
+html[data-mcf-theme="light"] .dm-sidebar-item.active,
+html[data-mcf-theme="light"] .dm-row.active {
+  background: rgba(10, 106, 165, 0.16);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+html[data-mcf-theme="light"] .dm-empty-title {
+  color: #17263c;
+}
 
 /* Profile photo viewer. Sits over the open profile (z-index 9999) so Close
    dismisses only the photo. Display is set by script — do not force it here. */

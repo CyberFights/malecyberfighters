@@ -1164,15 +1164,26 @@
 </div>
 
 <div id="dmSidebar" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dmSidebarTitle">
-  <div class="list-popup-panel">
+  <div class="list-popup-panel dm-combined-panel">
     <div class="side-panel-header">
       <span id="dmSidebarTitle">Direct Messages</span>
       <button id="closeDmSidebar" class="side-close-btn" type="button" aria-label="Close Direct Messages">✕</button>
     </div>
 
-    <input id="dmSearch" class="dm-search" type="text" placeholder="Search DMs">
+    <div class="dm-combined-body">
+      <div class="dm-combined-list-pane" aria-label="Direct message conversations">
+        <input id="dmSearch" class="dm-search" type="text" placeholder="Search DMs" aria-label="Search DMs">
+        <div id="dmSidebarList" class="dm-list"></div>
+      </div>
 
-    <div id="dmSidebarList" class="dm-list"></div>
+      <div id="dmChatPane" class="dm-combined-chat-pane">
+        <div id="dmEmptyState" class="dm-empty-state">
+          <div class="dm-empty-icon" aria-hidden="true">💬</div>
+          <div class="dm-empty-title">Select a conversation</div>
+          <div class="small muted">Click a name on the left to open that chat.</div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

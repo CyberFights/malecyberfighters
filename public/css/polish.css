@@ -797,6 +797,18 @@ select {
   box-shadow: var(--p-shadow-3) !important;
 }
 
+.dm-combined-chat-pane .pm-window {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.dm-combined-list-pane {
+  background: rgba(6, 11, 20, 0.55) !important;
+  border-right: 1px solid var(--p-line) !important;
+}
+
 /* Lists and forums keep whatever scrolling their own layout needs. */
 .list-popup-panel,
 .forum-panel {
@@ -852,7 +864,7 @@ select {
 
 .modal-overlay,
 .forum-overlay,
-#dmSidebar,
+#dmSidebar:not(.dm-combined-list-pane),
 #roomsSidebar,
 #modalLogin,
 #modalRegister,
