@@ -268,6 +268,7 @@ function openPrivateWindow(targetUsername) {
 
   if (isCombined) {
     dmSidebar.style.display = "flex";
+    if (typeof window.bringChatPopupToFront === "function") window.bringChatPopupToFront(dmSidebar);
     const emptyState = document.getElementById("dmEmptyState");
     if (emptyState) emptyState.style.display = "none";
   }

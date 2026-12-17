@@ -27,6 +27,30 @@ function scrollChatToBottom(element) {
 }
 window.scrollChatToBottom = scrollChatToBottom;
 
+// Shared stacking order for floating desktop chat windows (#chatPopup,
+// #roomChatPopup, and #dmSidebar.dm-combined-window). They all share the
+// same base z-index level (50) and stay well below modal dialogs (9900+).
+function bringChatPopupToFront(el) {
+  if (!el || !el.style) return;
+  if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return;
+  let next = (typeof window.__mcfChatZIndex === 'number' ? window.__mcfChatZIndex : 50) + 1;
+  if (next >= 8500) {
+    const peers = [
+      document.getElementById('chatPopup'),
+      document.getElementById('roomChatPopup'),
+      document.getElementById('dmSidebar')
+    ].filter(Boolean);
+    peers.sort((a, b) => (parseInt(a.style.zIndex || '50', 10) || 50) - (parseInt(b.style.zIndex || '50', 10) || 50));
+    next = 51;
+    peers.forEach(peer => {
+      if (peer !== el) peer.style.zIndex = String(next++);
+    });
+  }
+  window.__mcfChatZIndex = next;
+  el.style.zIndex = String(next);
+}
+window.bringChatPopupToFront = bringChatPopupToFront;
+
 // Overwrite document.getElementById to handle duplicate IDs between mobile (#mainUI) and desktop (.container) layouts
 (function() {
   const originalGetElementById = document.getElementById;

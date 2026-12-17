@@ -438,7 +438,7 @@ textarea:focus-visible,
    ============================================================ */
 .modal-overlay,
 .list-popup-overlay,
-#dmSidebar:not(.dm-combined-list-pane),
+#dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
 #roomsSidebar,
 .side-panel {
   position: fixed;
@@ -456,10 +456,41 @@ textarea:focus-visible,
 
 .modal-overlay.open,
 .list-popup-overlay.open,
-#dmSidebar:not(.dm-combined-list-pane).open,
+#dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window).open,
 #roomsSidebar.open,
 .side-panel.open {
   display: flex;
+}
+
+#dmSidebar.dm-combined-window {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+  display: none;
+  flex-direction: column;
+  padding: 0;
+  background: transparent;
+  z-index: 9500;
+  box-sizing: border-box;
+}
+
+#dmSidebar.dm-combined-window.open {
+  display: flex;
+}
+
+@media (min-width: 769px) {
+  #dmSidebar.dm-combined-window {
+    top: auto;
+    right: auto;
+    left: 28px;
+    bottom: 28px;
+    width: min(760px, calc(100vw - 56px));
+    height: 620px;
+    max-height: calc(100vh - 56px);
+    z-index: 50;
+  }
 }
 
 .list-popup-panel {
@@ -490,13 +521,21 @@ textarea:focus-visible,
   max-height: min(78vh, 680px);
 }
 
-#dmSidebar .list-popup-panel.dm-combined-panel {
-  width: min(920px, 96vw);
-  max-width: 96vw;
-  height: min(86vh, calc(var(--app-height, 100dvh) - 20px));
-  max-height: calc(var(--app-height, 100dvh) - 20px);
+#dmSidebar.dm-combined-window .list-popup-panel.dm-combined-panel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  flex: 1 1 auto;
+  border-radius: 0;
   padding: 0;
   gap: 0;
+}
+
+@media (min-width: 769px) {
+  #dmSidebar.dm-combined-window .list-popup-panel.dm-combined-panel {
+    border-radius: 14px;
+  }
 }
 
 #dmSidebar .dm-combined-panel .side-panel-header {
@@ -1468,7 +1507,7 @@ textarea:focus-visible,
 @media (max-width: 768px) {
   .modal-overlay,
   .list-popup-overlay,
-  #dmSidebar:not(.dm-combined-list-pane),
+  #dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
   #roomsSidebar,
   .side-panel {
     padding: 10px;
@@ -1493,7 +1532,7 @@ textarea:focus-visible,
   
   .modal-overlay,
   .list-popup-overlay,
-  #dmSidebar:not(.dm-combined-list-pane),
+  #dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
   #roomsSidebar {
     padding: 8px;
   }
@@ -2085,7 +2124,7 @@ h3{
 /* Dimmed stage makes the raised panel and its cast shadow readable. */
 .modal-overlay,
 .forum-overlay,
-#dmSidebar:not(.dm-combined-list-pane),
+#dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
 #roomsSidebar,
 #modalLogin,
 #modalRegister,
@@ -3553,7 +3592,7 @@ h3{
 #assistancePopup,
 #modalViewProfile,
 #modalAccountSettings,
-#dmSidebar:not(.dm-combined-list-pane),
+#dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
 #roomsSidebar,
 #forumsPopup,
 #newForumModal,
