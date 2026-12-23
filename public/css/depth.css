@@ -1,0 +1,348 @@
+/* ============================================================
+   DEPTH — 3D main page + glowing popup frames
+   ------------------------------------------------------------
+   Loaded after polish.css. Two independent halves:
+
+     1. the main page gets physical depth: slabs with a visible
+        thickness, raised keys that press in, recessed wells, and
+        side panels angled in towards the page like a cockpit
+     2. every popup gets a glowing neon border, so it reads as
+        separate from whatever is behind it
+
+   Like polish.css this only overrides; drop the <link> and the
+   flat look comes back. The hover tilt on the highlight cards and
+   the logo is driven by /js/depth-tilt.js.
+
+   NEVER put transform / perspective / filter on .container or
+   header: .actions (the menu rail) is position:fixed inside them
+   and would start scrolling with the page.
+   ============================================================ */
+
+:root {
+  /* Solid stepped shadows: the visible side of a raised slab. */
+  --d-edge-lg:
+    0 2px 0 #2b4a6b, 0 4px 0 #213a57, 0 6px 0 #182c45, 0 8px 0 #102034, 0 10px 0 #0a1524;
+  --d-edge-md:
+    0 1px 0 #2f5074, 0 3px 0 #213a57, 0 5px 0 #14263c, 0 6px 0 #0a1524;
+  /* Light catching the top lip, shade along the bottom. */
+  --d-bevel:
+    inset 0 1px 0 rgba(214, 240, 255, 0.34),
+    inset 1px 0 0 rgba(150, 205, 245, 0.12),
+    inset 0 -2px 0 rgba(0, 4, 14, 0.55);
+
+  --d-key: linear-gradient(180deg, #22364f, #131f31);
+  --d-key-hot: linear-gradient(180deg, #1d6d8c, #0d3a52);
+
+  /* Popup frame. These names are the ones desktop.css / mobile.css define and
+     the call card, slash list and scoreboard already read, so retuning them
+     here keeps every popup on the same glow. */
+  --popup-neon: #2fd0ff;
+  --popup-neon-hairline: rgba(150, 236, 255, 0.55);
+  --popup-neon-glow: rgba(0, 196, 255, 0.72);
+  --popup-neon-glow-wide: rgba(0, 132, 255, 0.42);
+  --d-popup-frame:
+    inset 0 0 0 1px var(--popup-neon-hairline),
+    inset 0 0 26px rgba(0, 170, 255, 0.12),
+    0 0 0 1px var(--popup-neon),
+    0 0 14px 2px var(--popup-neon-glow),
+    0 0 46px 8px var(--popup-neon-glow-wide),
+    0 0 110px 22px rgba(0, 96, 255, 0.24),
+    0 34px 80px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================================================
+   1. THE MAIN PAGE
+   ============================================================ */
+
+/* ---- title and logo ---- */
+
+.container > header h1,
+.mobile-header h1 {
+  text-shadow: 0 1px 0 #3f86b3, 0 2px 0 #1b5072, 0 5px 7px rgba(0, 0, 0, 0.8);
+}
+
+.container > header .logo {
+  border-color: rgba(170, 220, 250, 0.45);
+  box-shadow: var(--d-edge-md), 0 16px 22px -4px rgba(0, 0, 0, 0.85);
+}
+
+/* ---- slabs ---- */
+
+@media (min-width: 769px) {
+  .container {
+    background: linear-gradient(180deg, rgba(20, 32, 52, 0.66), rgba(7, 12, 21, 0.72));
+    border-color: rgba(148, 190, 230, 0.24);
+    box-shadow:
+      var(--d-bevel),
+      var(--d-edge-lg),
+      0 46px 70px -18px rgba(0, 0, 0, 0.95);
+  }
+
+  .container > header h1 {
+    font-size: clamp(30px, 3vw, 42px);
+    letter-spacing: -0.01em;
+    text-shadow:
+      1px 1px 0 #4f9ac8,
+      1px 2px 0 #3a80ad,
+      2px 3px 0 #286690,
+      2px 4px 0 #1a4e72,
+      3px 5px 0 #0f3753,
+      5px 11px 14px rgba(0, 0, 0, 0.8);
+  }
+  .container > header .logo { width: 68px; height: 68px; }
+  .container > header .brand { gap: 20px; }
+}
+
+.container .card.hero,
+#userProfileCard,
+#userProfileCard.logged-in {
+  background: linear-gradient(180deg, rgba(30, 46, 71, 0.94), rgba(11, 18, 31, 0.97));
+  border-color: rgba(148, 200, 240, 0.28);
+  box-shadow:
+    var(--d-bevel),
+    var(--d-edge-lg),
+    0 32px 44px -8px rgba(0, 0, 0, 0.9);
+}
+
+.container .card .home-highlight {
+  background: linear-gradient(180deg, #1f324c, #111c2d);
+  border-color: rgba(148, 200, 240, 0.28);
+  box-shadow:
+    var(--d-bevel),
+    var(--d-edge-md),
+    0 20px 24px -6px rgba(0, 0, 0, 0.8);
+}
+.home-highlights { gap: 20px; margin: 26px 0 14px; }
+
+.container .download-app {
+  border-color: rgba(148, 200, 240, 0.24);
+  box-shadow: var(--d-bevel), var(--d-edge-md), 0 18px 22px -6px rgba(0, 0, 0, 0.8);
+}
+
+/* ---- recessed wells: the opposite of a slab ---- */
+
+.container #updates,
+.container #completedupdates {
+  background: rgba(3, 7, 14, 0.78) !important;
+  border-color: rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 5px 12px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(170, 215, 245, 0.2) !important;
+}
+
+/* ---- keys: the menu categories and the page's own buttons ----
+   polish.css flattens the menu rows with !important, so these need it too. */
+
+.actions .nav-group-toggle {
+  background: var(--d-key) !important;
+  border: 1px solid rgba(148, 200, 240, 0.26) !important;
+  color: var(--p-text) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(214, 240, 255, 0.28),
+    0 4px 0 #0a1524,
+    0 8px 10px -2px rgba(0, 0, 0, 0.7) !important;
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease;
+}
+
+.actions .nav-group-toggle:active:not(:disabled),
+.actions .nav-group-open > .nav-group-toggle {
+  transform: translateY(3px) !important;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 1px 0 #0a1524,
+    0 0 14px rgba(0, 196, 255, 0.35) !important;
+}
+.actions .nav-group-open > .nav-group-toggle {
+  background: var(--d-key-hot) !important;
+  border-color: rgba(127, 216, 255, 0.6) !important;
+}
+
+@media (hover: hover) {
+  .actions .nav-group:not(.nav-group-open) > .nav-group-toggle:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2c4867, #182941) !important;
+  }
+}
+
+/* The key shadow above would otherwise swallow the keyboard ring. */
+.actions .nav-group-toggle:focus-visible { box-shadow: var(--p-ring) !important; }
+
+/* One of these is an <a>, which mobile.css never gave a button's box. */
+.container #legalLinks .small-btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--p-r-xs);
+  background: var(--d-key);
+  border: 1px solid rgba(148, 200, 240, 0.26);
+  color: var(--p-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 0 #0a1524, 0 6px 9px -2px rgba(0, 0, 0, 0.7);
+}
+.container footer .download-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #006f86, 0 10px 14px -3px rgba(0, 0, 0, 0.75);
+}
+.container #legalLinks .small-btn:active,
+.container footer .download-btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 0 #0a1524;
+}
+
+/* ---- angled side panels (desktop) ----
+   At rest the menu and the profile card turn in towards the page. They swing
+   flat as soon as they are used, so nothing is ever read or clicked at an
+   angle, and the flyout menus open square. Both hinge on their outer edge:
+   flattening only ever grows them, so the pointer cannot fall off the edge. */
+
+@media (min-width: 769px) {
+  .container .actions {
+    gap: 9px;
+    padding: 14px;
+    background: linear-gradient(180deg, rgba(25, 39, 61, 0.94), rgba(8, 14, 25, 0.96));
+    border-color: rgba(148, 200, 240, 0.26);
+    box-shadow: var(--d-bevel), var(--d-edge-lg), 0 40px 50px -14px #000;
+  }
+}
+
+@media (min-width: 1000px) {
+  .container .actions {
+    transform-origin: 0 50%;
+    transform: translateY(-50%) perspective(900px) rotateY(13deg);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .container .actions:hover,
+  .container .actions:focus-within {
+    transform: translateY(-50%) perspective(900px) rotateY(0deg);
+  }
+  /* Kept apart: a browser without :has() must not lose the rule above. */
+  .container .actions:has(.nav-group-open) {
+    transform: translateY(-50%) perspective(900px) rotateY(0deg);
+  }
+
+  #userProfileCard {
+    transform-origin: 100% 50%;
+    transform: perspective(900px) rotateY(-13deg);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Signed in, the card is far taller and the same angle would skew its ends. */
+  #userProfileCard.logged-in { transform: perspective(1600px) rotateY(-7deg); }
+  #userProfileCard:hover,
+  #userProfileCard:focus-within,
+  #userProfileCard.logged-in:hover,
+  #userProfileCard.logged-in:focus-within {
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+/* ---- pointer tilt (js/depth-tilt.js sets --tilt-x / --tilt-y) ---- */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-highlight,
+  .container > header .logo {
+    transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .home-highlight > * { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .home-highlight.is-tilting,
+  .container > header .logo.is-tilting { transition-duration: 70ms; }
+
+  /* Contents float off the face of the card while it is tilted. */
+  .home-highlight.is-tilting > h4 { transform: translateZ(26px); }
+  .home-highlight.is-tilting > .highlight-scroll { transform: translateZ(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container .actions,
+  .container .actions:hover,
+  .container .actions:focus-within,
+  .container .actions:has(.nav-group-open) { transform: translateY(-50%); }
+  #userProfileCard,
+  #userProfileCard.logged-in,
+  #userProfileCard:hover,
+  #userProfileCard:focus-within { transform: none !important; }
+}
+
+/* Below the desktop rail the menu is static, in the flow of the page. */
+@media (max-width: 768px) {
+  .container .actions,
+  .container .actions:hover,
+  .container .actions:focus-within { transform: none; }
+  .actions .nav-group-toggle { margin-bottom: 4px !important; }
+}
+
+/* ============================================================
+   2. POPUPS — glowing border
+   One frame on every floating surface: dialogs, chat / DM / room
+   windows, feature popups and the menu flyouts. The border stays
+   1px and the glow is all shadow, so nothing shifts inside.
+   ============================================================ */
+
+.list-popup-panel,
+.forum-panel,
+.modal-box,
+.modal-content,
+.support-mobile,
+#ageBox,
+#modalLogin > div,
+#modalRegister > div,
+#modalAdmin > div,
+#modalAdminPassword > div,
+#modalEditProfile > div,
+#modalRoster > div,
+#modalArchives > div,
+#modalViewProfile > div,
+#modalForgot > div,
+#modalAccountSettings > div,
+#modalModTimeout > div,
+#supportPopup > div,
+#storyPopup .modal-content,
+#dmNotification,
+#dmNotification:hover,
+.chat-popup,
+.pm-window,
+.mcf-modal-panel,
+.mcf-fed-chat-window,
+.mcf-emoji-picker,
+.profile-photo-popup-image {
+  border: 1px solid var(--popup-neon) !important;
+  box-shadow: var(--d-popup-frame) !important;
+}
+
+/* A DM thread docked inside the combined DM window is not a popup itself. */
+.dm-combined-chat-pane .pm-window {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* This dialog never had padding, so its text would touch the lit border. */
+#modalForgot > div { padding: 24px 26px !important; }
+
+@media (min-width: 769px) {
+  .container .actions .nav-group-menu {
+    left: calc(100% + 20px);
+    border-color: var(--popup-neon);
+    box-shadow:
+      0 0 12px 1px var(--popup-neon-glow),
+      0 0 34px 5px var(--popup-neon-glow-wide),
+      0 24px 50px -10px rgba(0, 0, 0, 0.9);
+  }
+}
+
+/* Phone dialogs fill the screen edge to edge, which would push the lit sides
+   of the frame off it. Pull them in just enough to show the glow. */
+@media (max-width: 768px) {
+  .modal-box,
+  .modal-content,
+  .support-mobile,
+  #modalLogin > div,
+  #modalRegister > div,
+  #modalForgot > div,
+  #modalEditProfile > div,
+  #modalRoster > div,
+  #modalArchives > div,
+  #modalAccountSettings > div {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px) !important;
+  }
+}
