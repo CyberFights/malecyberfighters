@@ -1,0 +1,399 @@
+/* ============================================================
+   LIGHT THEME — loaded last, after polish.css and depth.css
+   ------------------------------------------------------------
+   Preferences > Theme > Light sets html[data-mcf-theme="light"].
+   features.css turns the text dark for it, but the design layers
+   that load later paint their own dark surfaces, which left dark
+   text on dark panels. This sheet gives the same layers light
+   surfaces, so every rule here is scoped to the light theme and
+   the default dark theme is untouched.
+
+   First the shared tokens, which carry most of the page; then the
+   surfaces older sheets hardcode as dark.
+   ============================================================ */
+
+html[data-mcf-theme="light"] {
+  /* polish.css tokens */
+  --p-page: #eef3fa;
+  --p-surface-1: rgba(255, 255, 255, 0.86);
+  --p-surface-2: rgba(255, 255, 255, 0.94);
+  --p-surface-3: #ffffff;
+  --p-card: linear-gradient(180deg, #ffffff, #f1f6fc);
+  --p-panel: linear-gradient(180deg, #ffffff, #f4f8fd);
+  --p-line: rgba(10, 60, 110, 0.16);
+  --p-line-strong: rgba(10, 60, 110, 0.3);
+  --p-line-accent: rgba(10, 106, 165, 0.5);
+  --p-text: #17263c;
+  --p-text-dim: #46566e;
+  --p-text-faint: #56657c;
+  --p-accent: #0a6aa5;
+  --p-accent-soft: rgba(10, 106, 165, 0.1);
+  --p-accent-line: rgba(10, 106, 165, 0.45);
+  --p-shadow-1: 0 8px 20px -14px rgba(15, 40, 80, 0.35);
+  --p-shadow-2: 0 18px 36px -22px rgba(15, 40, 80, 0.4);
+  --p-shadow-3: 0 30px 70px -30px rgba(15, 40, 80, 0.45);
+  --p-ring: 0 0 0 2px #ffffff, 0 0 0 4px rgba(10, 106, 165, 0.8);
+
+  /* depth.css tokens: the same slabs and keys, cut from a pale material */
+  --d-edge-lg:
+    0 2px 0 #c9d9ea, 0 4px 0 #b9ccdf, 0 6px 0 #a8bed4, 0 8px 0 #97afc8, 0 10px 0 #86a0bb;
+  --d-edge-md:
+    0 1px 0 #c9d9ea, 0 3px 0 #b4c8dc, 0 5px 0 #9db4cb, 0 6px 0 #86a0bb;
+  --d-bevel:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 0 rgba(10, 60, 110, 0.1);
+  --d-key: linear-gradient(180deg, #ffffff, #e3ecf6);
+  --d-key-hot: linear-gradient(180deg, #cdeaf8, #a9d8ee);
+
+  /* popup frame */
+  --popup-neon: #0a8fd0;
+  --popup-neon-hairline: rgba(10, 143, 208, 0.35);
+  --popup-neon-glow: rgba(0, 150, 225, 0.5);
+  --popup-neon-glow-wide: rgba(0, 110, 210, 0.28);
+  --popup-halo: rgba(255, 255, 255, 0.95);
+  --popup-surface-top: #ffffff;
+  --popup-surface-bottom: #f4f8fd;
+}
+
+/* ---------- page ---------- */
+
+html[data-mcf-theme="light"] body::before { background: none; }
+
+html[data-mcf-theme="light"] .container > header h1,
+html[data-mcf-theme="light"] .mobile-header h1 {
+  text-shadow: 0 1px 0 #c3d6e8, 0 2px 0 #a3bdd6, 0 5px 7px rgba(15, 40, 80, 0.28);
+}
+
+/* The rainbow headings, in shades that hold up on white. */
+html[data-mcf-theme="light"] h3 {
+  background-image: linear-gradient(90deg, #c2186f, #9a5400, #0b7345, #0a6aa5, #6a35c9, #c2186f) !important;
+  filter: none;
+}
+
+@media (min-width: 769px) {
+  html[data-mcf-theme="light"] .container {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(243, 248, 253, 0.95));
+    border-color: var(--p-line-strong);
+    box-shadow: var(--d-bevel), var(--d-edge-lg), 0 46px 60px -24px rgba(15, 40, 80, 0.45);
+  }
+  html[data-mcf-theme="light"] .container .actions {
+    background: linear-gradient(180deg, #f9fcff, #e6eef8);
+    border-color: var(--p-line-strong);
+    box-shadow: var(--d-bevel), var(--d-edge-lg), 0 34px 40px -16px rgba(15, 40, 80, 0.45);
+  }
+  html[data-mcf-theme="light"] .container .actions .nav-group-menu {
+    background: #ffffff;
+    border-color: var(--popup-neon);
+  }
+}
+
+html[data-mcf-theme="light"] .container .card.hero,
+html[data-mcf-theme="light"] #userProfileCard,
+html[data-mcf-theme="light"] #userProfileCard.logged-in {
+  background: var(--p-card);
+  border-color: var(--p-line-strong);
+  box-shadow: var(--d-bevel), var(--d-edge-lg), 0 28px 34px -10px rgba(15, 40, 80, 0.4);
+}
+html[data-mcf-theme="light"] .container .card .home-highlight,
+html[data-mcf-theme="light"] .container .download-app {
+  background: linear-gradient(180deg, #ffffff, #eaf2fa);
+  border-color: var(--p-line-strong);
+  box-shadow: var(--d-bevel), var(--d-edge-md), 0 16px 20px -8px rgba(15, 40, 80, 0.4);
+}
+html[data-mcf-theme="light"] .container > header .logo {
+  box-shadow: var(--d-edge-md), 0 14px 18px -4px rgba(15, 40, 80, 0.4);
+}
+
+html[data-mcf-theme="light"] .container #updates,
+html[data-mcf-theme="light"] .container #completedupdates {
+  background: #e4ecf5 !important;
+  border-color: var(--p-line);
+  box-shadow: inset 0 3px 8px rgba(15, 40, 80, 0.2), 0 1px 0 #ffffff !important;
+}
+
+/* ---------- keys and buttons ---------- */
+
+html[data-mcf-theme="light"] .actions .nav-group-toggle {
+  border-color: var(--p-line-strong) !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 0 #9db4cb, 0 8px 10px -2px rgba(15, 40, 80, 0.3) !important;
+}
+html[data-mcf-theme="light"] .actions .nav-group-toggle:active:not(:disabled),
+html[data-mcf-theme="light"] .actions .nav-group-open > .nav-group-toggle {
+  color: #0b2f4a !important;
+  box-shadow: inset 0 2px 4px rgba(15, 40, 80, 0.25), 0 1px 0 #9db4cb !important;
+}
+html[data-mcf-theme="light"] .actions .nav-group-toggle:focus-visible { box-shadow: var(--p-ring) !important; }
+@media (hover: hover) {
+  html[data-mcf-theme="light"] .actions .nav-group:not(.nav-group-open) > .nav-group-toggle:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff, #d2e4f3) !important;
+  }
+}
+html[data-mcf-theme="light"] .container #legalLinks .small-btn {
+  border-color: var(--p-line-strong);
+  box-shadow: inset 0 1px 0 #ffffff, 0 3px 0 #9db4cb, 0 6px 9px -2px rgba(15, 40, 80, 0.3);
+}
+
+/* ---------- windows ---------- */
+
+html[data-mcf-theme="light"] .chat-header,
+html[data-mcf-theme="light"] .pm-header,
+html[data-mcf-theme="light"] .side-panel-header,
+html[data-mcf-theme="light"] .forum-panel-header,
+html[data-mcf-theme="light"] .modal-header { background: #e6eff8; }
+
+html[data-mcf-theme="light"] .public-feed,
+html[data-mcf-theme="light"] .pm-body { background: #f7fafd; }
+
+html[data-mcf-theme="light"] .online-list,
+html[data-mcf-theme="light"] .pm-sidebar { background: #eef4fa; }
+
+html[data-mcf-theme="light"] .message { background: rgba(10, 60, 110, 0.07); color: var(--p-text); }
+html[data-mcf-theme="light"] .message-row.me .message {
+  background: rgba(10, 106, 165, 0.14);
+  border-color: rgba(10, 106, 165, 0.3);
+}
+
+/* Names are written in each member's own colour, picked against black, so
+   pale ones (white is the default) vanish here. Darken whatever they chose
+   rather than replacing it. */
+html[data-mcf-theme="light"] .message > div[style*="color:"],
+html[data-mcf-theme="light"] .message-meta[style*="color:"] { filter: brightness(0.42) saturate(1.5); }
+
+html[data-mcf-theme="light"] :is(.dm-empty-title, .dm-search, .edit-input) { color: var(--p-text); }
+html[data-mcf-theme="light"] .dm-empty-icon { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] :is(.msg-action, .reply-cancel):hover { color: #0b2f4a; background: rgba(10, 106, 165, 0.14); }
+html[data-mcf-theme="light"] :is(.dm-sidebar-item, .dm-row, .room-item):not(.active) {
+  background: rgba(10, 60, 110, 0.05);
+  color: var(--p-text);
+}
+html[data-mcf-theme="light"] :is(.dm-sidebar-item, .dm-row, .room-item):not(.active):hover { background: rgba(10, 106, 165, 0.12); }
+html[data-mcf-theme="light"] button.emoji-btn { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] button.emoji-btn:hover { color: #7a4d00; }
+html[data-mcf-theme="light"] :is(.emoji-pop, .slash-popup, .mcf-emoji-picker) {
+  background: #ffffff;
+  color: var(--p-text);
+  border-color: var(--p-line-strong);
+}
+html[data-mcf-theme="light"] .emoji-pop button { color: var(--p-text); }
+html[data-mcf-theme="light"] .emoji-pop .emoji-cat { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] :is(.slash-header, .slash-name) { color: var(--p-accent); }
+html[data-mcf-theme="light"] :is(.slash-usage, .slash-desc) { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] .slash-local-msg { background: rgba(10, 106, 165, 0.08); color: var(--p-text); }
+
+/* The call button keeps its green, deep enough for its white label. */
+html[data-mcf-theme="light"] :is(.pm-call, .dm-call, .room-call, #dmCall, #roomCallBtn) { background: #11783a !important; }
+
+html[data-mcf-theme="light"] .dm-notif-content,
+html[data-mcf-theme="light"] #dmNotification { background: #ffffff; color: var(--p-text); }
+
+/* The match and score boards that open inside a room. */
+html[data-mcf-theme="light"] :is(.roomgame-panel, .scoreboard-popup) {
+  background: linear-gradient(180deg, #ffffff, #eef4fa);
+  color: var(--p-text);
+  border-color: var(--p-line-strong);
+}
+html[data-mcf-theme="light"] :is(.roomgame-title, .roomgame-stats, .scoreboard-title) { color: var(--p-accent); text-shadow: none; }
+html[data-mcf-theme="light"] :is(.roomgame-name, .scoreboard-status) { color: var(--p-text); text-shadow: none; }
+html[data-mcf-theme="light"] :is(.roomgame-player.turn .roomgame-name, .scoreboard-status.result) { color: #0b6b43; }
+
+/* ---------- lists ----------
+   The arena photograph stays behind these; its veil turns from black to
+   white so the rows over it can be light. */
+
+html[data-mcf-theme="light"] :is(.roster-list, #rosterPage, #quickRoster, #rosterList, #archivesList) {
+  background-color: #eef4fa;
+  background-image: linear-gradient(rgba(240, 246, 252, 0.86), rgba(240, 246, 252, 0.86)), url('/images/mcf1.png');
+}
+html[data-mcf-theme="light"] .mcf-fed-join-list {
+  background-color: #eef4fa;
+  background-image: linear-gradient(rgba(240, 246, 252, 0.86), rgba(240, 246, 252, 0.86)), url('/images/mcf1.png');
+}
+html[data-mcf-theme="light"] :is(.roster-list, #rosterPage, #quickRoster, #archivesList) :is(.roster-user, .user-row, .story-item) {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: var(--p-text);
+}
+html[data-mcf-theme="light"] .mcf-fed-join-row { background: rgba(255, 255, 255, 0.9); }
+html[data-mcf-theme="light"] :is(.roster-username, .muted, .small.muted) { color: var(--p-text-dim); }
+
+/* ---------- forums ---------- */
+
+html[data-mcf-theme="light"] .forum-panel { color: var(--p-text); }
+html[data-mcf-theme="light"] :is(.forum-list-item, .forum-post) { background: #ffffff; color: var(--p-text); }
+html[data-mcf-theme="light"] .forum-original-card { background: linear-gradient(135deg, #e3f0fa, #ffffff); }
+html[data-mcf-theme="light"] :is(.forum-list-item:hover, .forum-list-item:focus-visible) { background: #e3f0fa; }
+html[data-mcf-theme="light"] :is(.forum-list-title, .forum-post-author, .forum-post-body) { color: var(--p-text); }
+html[data-mcf-theme="light"] .forum-list-excerpt { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] :is(.forum-reply-count, .forum-replies-heading) { color: var(--p-accent); }
+
+/* ---------- guide, rules, terms, privacy ---------- */
+
+html[data-mcf-theme="light"] .modal-scroll { color: #33435a; }
+html[data-mcf-theme="light"] #guideContent h2 { color: var(--p-text); }
+html[data-mcf-theme="light"] #guideContent :is(h3, .guide-glossary dt) { color: var(--p-accent); }
+html[data-mcf-theme="light"] #guideContent code { background: rgba(10, 106, 165, 0.1); color: #0b4f7a; }
+html[data-mcf-theme="light"] #guideContent .guide-example { background: #eef4fa; }
+html[data-mcf-theme="light"] #guideContent .guide-example .guide-bad { color: #9c1f47; }
+html[data-mcf-theme="light"] #guideContent .guide-example .guide-good { color: #0b6b43; }
+
+/* ---------- support and assistant ---------- */
+
+html[data-mcf-theme="light"] #supportPopup :is(h2, label) { color: var(--p-text); text-shadow: none; }
+html[data-mcf-theme="light"] #supportPopup :is(input, select, textarea) {
+  background: #ffffff;
+  color: var(--p-text);
+  border-color: var(--p-line-strong);
+}
+html[data-mcf-theme="light"] #supportPopup #srSubmit { background: #0a6aa5; color: #ffffff; }
+html[data-mcf-theme="light"] .assistance-header h2 { color: var(--p-text); }
+html[data-mcf-theme="light"] :is(.assistance-messages, .assistance-avatar) { background: #eef4fa; }
+html[data-mcf-theme="light"] .assistance-msg.assistant {
+  background: #ffffff;
+  color: var(--p-text);
+  border-color: var(--p-line-strong);
+}
+html[data-mcf-theme="light"] .assistance-msg.user { background: #0a6aa5; color: #ffffff; }
+
+/* ---------- forms ---------- */
+
+html[data-mcf-theme="light"] :is(.mcf-input, .mcf-modal select, .mcf-modal input[type="text"], .mcf-modal textarea, .mcf-fed-role-select) {
+  background: #f4f8fd;
+  color: var(--p-text);
+}
+html[data-mcf-theme="light"] .tag-group-label { color: var(--p-text); }
+html[data-mcf-theme="light"] .tag-chip { color: #23344c; background: #ffffff; border-color: var(--p-line-strong); }
+html[data-mcf-theme="light"] .tag-option.is-on { color: #0b3f63; background: rgba(10, 106, 165, 0.16); border-color: var(--p-accent); }
+
+/* Colours written into the markup's own style attributes. */
+html[data-mcf-theme="light"] :is([style*="color:#7fd8ff"], [style*="color:#6cf"], [style*="color:#eaf6ff"]) { color: var(--p-accent) !important; }
+html[data-mcf-theme="light"] :is([style*="color:#e9f6ff"], [style*="color: rgb(233, 246, 255)"]) { color: var(--p-text) !important; }
+html[data-mcf-theme="light"] :is([style*="color:#aaa"], [style*="color:#94a3b8"]) { color: var(--p-text-dim) !important; }
+html[data-mcf-theme="light"] :is(.error, .forum-error, [style*="color:#fca5a5"], [style*="color:#ff6b6b"]) { color: #b3261e !important; }
+html[data-mcf-theme="light"] [style*="color:#86efac"] { color: #0b6b43 !important; }
+html[data-mcf-theme="light"] [style*="color:#ffd479"] { color: #7a4d00 !important; }
+html[data-mcf-theme="light"] #deleteAccountSubmit { background: #c02626 !important; color: #ffffff; }
+
+html[data-mcf-theme="light"] .download-platforms .sep { opacity: 1; }
+html[data-mcf-theme="light"] .download-platforms a:hover { color: #0b2f4a; border-bottom-color: #0b2f4a; }
+
+/* ---------- status colours: ambers and mints for dark, deepened ---------- */
+
+html[data-mcf-theme="light"] :is(.mcf-btn-badge, .mcf-mention-me, .mcf-unread-divider, .mcf-jump-btn, .mcf-mod-action, .msg-action.mcf-mod-action,
+  .mcf-fed-board-first .mcf-fed-board-points, .mcf-tourn-chip-pending, .mcf-tourn-chip-complete, .mcf-tourn-champion) { color: #7a4d00; }
+html[data-mcf-theme="light"] :is(.mcf-outcome-win, .mcf-fed-presence-online, .mcf-fed-role-admin-tag, .mcf-tourn-chip-active, .mcf-tourn-locked) { color: #0b6b43; }
+html[data-mcf-theme="light"] :is(.mcf-outcome-loss, .mcf-dm-delete:hover, .mcf-mod-action:hover) { color: #a3204a; }
+html[data-mcf-theme="light"] .mcf-outcome-draw { color: #2f4aa8; }
+html[data-mcf-theme="light"] .mcf-fed-chat-window { background: linear-gradient(180deg, #ffffff, #f4f8fd); }
+html[data-mcf-theme="light"] .mcf-fed-chat-log { background: #f7fafd; }
+
+/* ---------- your profile card ---------- */
+
+html[data-mcf-theme="light"] #userProfileCard.logged-in :is(.profile-details, .profile-stats),
+html[data-mcf-theme="light"] #userProfileCard.logged-in :is(#selfProfileStories, #selfProfilePendingStories) {
+  background: #eaf2fa;
+  border-color: var(--p-line);
+  box-shadow: none;
+}
+html[data-mcf-theme="light"] #userProfileCard.logged-in .story-item { background: #ffffff; color: var(--p-text); border-color: var(--p-line); }
+html[data-mcf-theme="light"] #userProfileCard.logged-in :is(.profile-bio, .profile-stat-value) { color: var(--p-text); }
+html[data-mcf-theme="light"] :is(#userProfileCard.logged-in :is(.profile-status, .profile-stat-label), .me-card #meHandle) { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] :is(#userProfileCard.logged-in .profile-name, .me-card #meName) {
+  background-image: linear-gradient(90deg, #c2186f, #9a5400, #0b7345, #0a6aa5, #6a35c9, #c2186f) !important;
+  text-shadow: none;
+  filter: none;
+}
+html[data-mcf-theme="light"] :is(#userProfileCard.logged-in .profile-avatar, .me-card #meAvatar) { background: linear-gradient(135deg, #1d4ed8, #0e7490); color: #ffffff; }
+html[data-mcf-theme="light"] #userProfileCard.logged-in :is(#btnEditProfile, #btnAccountSettings, .me-actions button),
+html[data-mcf-theme="light"] .me-card .me-actions button { background: linear-gradient(135deg, #1d4ed8, #0e7490); color: #ffffff; }
+html[data-mcf-theme="light"] #userProfileCard.logged-in #logoutBtn,
+html[data-mcf-theme="light"] .me-card #btnLogout { background: linear-gradient(135deg, #b91c1c, #b8400e); color: #ffffff; }
+
+/* ---------- a member's profile ----------
+   This one is a photograph with type set over it, so it stays dark in both
+   themes: hand the dark ink back to everything inside. */
+
+html[data-mcf-theme="light"] #modalViewProfile > div {
+  --p-text: #e9f3fd;
+  --p-text-dim: #a9bccf;
+  --p-text-faint: #9fb0c3;
+  --p-accent: #7fd8ff;
+  --p-line: rgba(148, 190, 230, 0.14);
+  --p-line-strong: rgba(148, 190, 230, 0.26);
+  --p-surface-1: rgba(13, 21, 35, 0.78);
+  --p-surface-2: rgba(18, 28, 45, 0.86);
+  --p-surface-3: rgba(24, 36, 56, 0.92);
+  --p-panel: linear-gradient(180deg, rgba(16, 25, 40, 0.98), rgba(8, 13, 22, 0.99));
+  --p-accent-soft: rgba(127, 216, 255, 0.12);
+  --accent: #7fd8ff;
+  --muted: #a9bccf;
+  --glass: rgba(160, 200, 255, 0.08);
+  --d-key: linear-gradient(180deg, #24395a, #14223a);
+  color: #e9f3fd;
+  color-scheme: dark;
+}
+html[data-mcf-theme="light"] #modalViewProfile h3:not(#vpName) {
+  background-image: linear-gradient(90deg, #ff2d95, #ffb800, #00ff88, #00e5ff, #a55cff, #ff2d95) !important;
+}
+html[data-mcf-theme="light"] #modalViewProfile #vpName { color: #eaf6ff !important; }
+html[data-mcf-theme="light"] #modalViewProfile .muted { color: #c3d2e2; }
+html[data-mcf-theme="light"] #modalViewProfile :is(input, select, textarea) { background: rgba(6, 12, 22, 0.85); color: #e9f3fd; }
+
+/* ---------- stories (styles injected by story-ui.js) ---------- */
+
+html[data-mcf-theme="light"] :is(.mcf-story-panel, .mcf-story-viewer) { background: #ffffff; color: var(--p-text); }
+html[data-mcf-theme="light"] :is(.mcf-story-input, .mcf-story-textarea, .mcf-story-select) { background: #f4f8fd; color: var(--p-text); }
+html[data-mcf-theme="light"] .mcf-story-btn:not(.primary) { background: #f4f8fd; color: #0b4f7a; }
+html[data-mcf-theme="light"] .mcf-story-btn.primary { background: #0a6aa5; color: #ffffff; }
+html[data-mcf-theme="light"] .mcf-story-btn.danger { color: #b3261e; }
+html[data-mcf-theme="light"] .mcf-story-warn { color: #7a4d00; }
+html[data-mcf-theme="light"] :is(.mcf-story-chip, .mcf-story-msg .who, .mcf-story-viewer-title, .mcf-story-scroll h3.mcf-story-heading, .mcf-story-item .title:hover) { color: var(--p-accent); }
+html[data-mcf-theme="light"] :is(.mcf-story-msg .txt, .mcf-story-scroll p, .mcf-story-scroll blockquote) { color: var(--p-text); }
+html[data-mcf-theme="light"] :is(.mcf-story-meta, .mcf-story-field label, .mcf-story-msg .when, .mcf-story-empty, .mcf-story-item .sub) { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] .mcf-story-messages { background: #f7fafd; }
+html[data-mcf-theme="light"] #storyPopup :is(#storyDate, #storyEditor) { background: #f4f8fd; color: var(--p-text); }
+html[data-mcf-theme="light"] #storyPopup h2 { color: var(--p-accent); }
+
+/* Tags and story buttons inside the dark member profile. */
+html[data-mcf-theme="light"] #modalViewProfile .tag-chip { background: rgba(127, 216, 255, 0.08); color: #dbeafe; }
+html[data-mcf-theme="light"] #modalViewProfile .mcf-story-btn { background: #0b1220; color: #dcecff; }
+html[data-mcf-theme="light"] #modalViewProfile #vpDMButton { background: linear-gradient(135deg, #1d4ed8, #11783a); color: #ffffff !important; }
+html[data-mcf-theme="light"] #modalViewProfile #vpBlockButton { background: #c02626 !important; color: #ffffff; }
+html[data-mcf-theme="light"] #modalViewProfile #vpRelationshipSend { background: linear-gradient(135deg, #1d4ed8, #0e7490); color: #ffffff; }
+html[data-mcf-theme="light"] .pc-contact-btn { background: #0a6aa5; color: #ffffff; }
+
+/* ---------- phones ---------- */
+
+html[data-mcf-theme="light"] .mobile-header { background: rgba(255, 255, 255, 0.92); }
+html[data-mcf-theme="light"] :is(.auth-box, .me-card) { background: var(--p-card); }
+html[data-mcf-theme="light"] .app-download-card { background: linear-gradient(145deg, #ffffff, #e3f0fa); }
+html[data-mcf-theme="light"] .app-download-copy h2 { color: var(--p-text); }
+html[data-mcf-theme="light"] .app-download-card .native-app-status a { color: var(--p-accent); }
+html[data-mcf-theme="light"] .auth-screen { background: var(--p-page); }
+html[data-mcf-theme="light"] label { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] .online-list h4 { color: var(--p-accent); }
+html[data-mcf-theme="light"] .pm-window .pm-body { background: #f7fafd; }
+html[data-mcf-theme="light"] .pm-window .pm-input { background: #eef4fa; }
+html[data-mcf-theme="light"] .pm-window .message:not(.me):not(.system) { background: rgba(10, 60, 110, 0.07); }
+html[data-mcf-theme="light"] .pm-window .message.me { background: rgba(10, 106, 165, 0.14); }
+html[data-mcf-theme="light"] .pm-window .pm-body > .small { color: var(--p-accent); }
+html[data-mcf-theme="light"] button.small-btn.secondary { background: #e3ecf6; color: var(--p-text); }
+html[data-mcf-theme="light"] .chat-input { background: #eef4fa; }
+html[data-mcf-theme="light"] .room-members-panel { background: #eef4fa; }
+html[data-mcf-theme="light"] :is(.msg-action, .side-close-btn, .download-platforms a) { color: var(--p-accent); }
+html[data-mcf-theme="light"] .msg-action { background: rgba(255, 255, 255, 0.85); }
+html[data-mcf-theme="light"] .side-close-btn { border-color: var(--p-line-strong); }
+html[data-mcf-theme="light"] .pm-window .pm-header { color: var(--p-text); }
+html[data-mcf-theme="light"] .pm-header-title,
+html[data-mcf-theme="light"] .pm-header span { color: var(--p-text); }
+html[data-mcf-theme="light"] .tag-group { background: rgba(10, 60, 110, 0.05); border-color: var(--p-line); }
+html[data-mcf-theme="light"] :is(.tag-group-count, .tag-group-hint, .forum-list-meta, .forum-post-meta, .forum-post-handle, .forum-post-date, .download-platforms .sep) { color: var(--p-text-dim); }
+html[data-mcf-theme="light"] :is(.dm-sidebar-item, .dm-row).active { color: var(--p-text); }
+
+/* Raised buttons in popups: a pale lower edge instead of a black one. */
+html[data-mcf-theme="light"] :is(.list-popup-panel, .forum-panel, .modal-box, .modal-content, .support-mobile, #ageBox, .chat-popup,
+  #modalLogin > div, #modalRegister > div, #modalAdmin > div, #modalAdminPassword > div, #modalEditProfile > div,
+  #modalRoster > div, #modalArchives > div, #modalAccountSettings > div) button:not(:active) {
+  border-bottom-color: #9db4cb;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 0 #9db4cb, 0 6px 10px rgba(15, 40, 80, 0.22);
+}
+html[data-mcf-theme="light"] .online-row { border-color: var(--p-line-strong); }

@@ -957,13 +957,19 @@ textarea:focus-visible,
 
 .edited-marker { color: #94a3b8; font-style: italic; }
 
+/* Wraps: a bubble beside the member list is only about 190px wide inside,
+   and four buttons forced onto one line broke their labels letter by letter. */
 .message-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
 .msg-action {
-  padding: 5px 12px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  white-space: nowrap;
+  padding: 5px 10px;
   border-radius: 6px;
   background: rgba(56, 189, 248, .12);
   border: 1px solid rgba(56, 189, 248, .3);
@@ -1204,6 +1210,57 @@ textarea:focus-visible,
   padding: 6px 0;
   border-bottom: 1px solid rgba(56, 189, 248, .18);
 }
+
+/* ------------------------------------------------------------
+   PEOPLE BESIDE A CHAT (arena "Online", room "Members")
+   The column is 104-180px wide on a phone or tablet, too narrow for avatar, name
+   and PM button on one line: names were clipped and PM sat off-screen.
+   So each person is stacked: avatar and button on top, name underneath.
+   ------------------------------------------------------------ */
+.online-row > .holo-avatar,
+.online-row > .holo-avatar > div:last-child,
+.room-member > div:nth-child(2) { min-width: 0; }
+.online-row .avatar-fallback,
+.online-row .avatar-img,
+.room-member > :first-child { flex: 0 0 auto; }
+.online-row > .small-btn { flex: 0 0 auto; margin-top: 0; }
+.online-row .holo-avatar > div:last-child > div,
+.room-member > div:nth-child(2) > div { overflow-wrap: anywhere; }
+
+.chat-popup .online-list { padding: 10px 8px; }
+.online-row :is(.avatar-fallback, .avatar-img) { width: 30px !important; height: 30px !important; }
+/* .online-list outranks the desktop spacing in profile-card.css, which loads later. */
+.online-list .online-row {
+  display: grid !important; /* the row's flex is an inline style */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 0 8px;
+  padding: 5px;
+  border: 1px solid rgba(56, 189, 248, .3);
+}
+/* Its frame moves to the row, so the avatar and the name can be placed
+   on separate lines. */
+.online-row > .holo-avatar { display: contents !important; }
+.online-row > .small-btn {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+}
+.online-row > .holo-avatar > div:last-child { grid-column: 1 / -1; }
+
+.room-member { flex-wrap: wrap; gap: 4px 6px; }
+.room-member > div:nth-child(2) { order: 1; flex: 1 0 100% !important; }
+.room-member > .room-member-status { margin-left: auto; }
+
+.online-row > .holo-avatar > div:last-child > div,
+.room-member > div:nth-child(2) > div { font-size: 13px; line-height: 1.3; }
+.online-row > .holo-avatar > div:last-child > .small,
+.room-member > div:nth-child(2) > .small { font-size: 11px; }
+.room-members-panel .side-panel-header { padding: 8px 4px; font-size: 13px; }
 
 /* ============================================================
    MODALS
@@ -2721,8 +2778,8 @@ h3{
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(59, 130, 246, 0.9);
-  background: linear-gradient(135deg, #1d4ed8, #22d3ee);
-  color: #e5e7eb;
+  background: linear-gradient(135deg, #1d4ed8, #0b7a9e);
+  color: #ffffff;
   font-size: 0.8rem;
   font-weight: 600;
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
@@ -2731,8 +2788,8 @@ h3{
 #userProfileCard.logged-in #logoutBtn,
 .me-card #btnLogout {
   border-radius: 999px;
-  background: linear-gradient(135deg, #b91c1c, #f97316);
-  color: #fee2e2;
+  background: linear-gradient(135deg, #b91c1c, #c2410c);
+  color: #ffffff;
   border: 1px solid transparent;
 }
 
@@ -2783,14 +2840,14 @@ h3{
 }
 
 #modalViewProfile #vpDMButton {
-  background: linear-gradient(135deg, #1d4ed8, #22c55e);
-  color: #e5e7eb;
+  background: linear-gradient(135deg, #1d4ed8, #15803d);
+  color: #ffffff !important;
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.65);
 }
 
 #modalViewProfile #vpBlockButton {
-  background: linear-gradient(135deg, #b91c1c, #f97316) !important;
-  color: #fee2e2;
+  background: linear-gradient(135deg, #b91c1c, #c2410c) !important;
+  color: #ffffff;
   box-shadow: 0 0 10px rgba(248, 113, 113, 0.6);
 }
 
@@ -2903,7 +2960,8 @@ h3{
   margin-top: 0;
   padding: 8px 16px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #1d4ed8, #22d3ee);
+  background: linear-gradient(135deg, #1d4ed8, #0b7a9e);
+  color: #ffffff;
   border: 1px solid rgba(59, 130, 246, 0.9);
   box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
 }
