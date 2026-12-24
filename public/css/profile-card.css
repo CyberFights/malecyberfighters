@@ -358,7 +358,8 @@
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  /* Sits on the bright cyan button face, so it takes the dark ink. */
+  color: var(--p-ink-on-accent, #00171f);
   cursor: pointer;
   transition: all 0.2s ease;
   backdrop-filter: blur(10px);

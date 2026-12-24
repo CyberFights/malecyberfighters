@@ -1513,14 +1513,14 @@ button.download-btn:hover{
   border-radius:10px;
   border:none;
   font-size:18px;
-  background:#3b9fff;
+  background:#1a6fc4;
   color:#fff;
   cursor:pointer;
   margin-top:10px;
 }
 
 #supportPopup #srSubmit:hover{
-  background:#5ab0ff;
+  background:#2279d0;
 }
 
 /* ============================================================
@@ -1562,6 +1562,7 @@ button.download-btn:hover{
 }
 
 #modalLogin,
+#modalForgot,
 #modalRegister,
 #modalAdmin,
 #modalAdminPassword,
@@ -3224,8 +3225,8 @@ h3{
   }
 
   #modalViewProfile #vpDMButton {
-    background: linear-gradient(135deg, #1d4ed8, #22c55e);
-    color: #e5e7eb;
+    background: linear-gradient(135deg, #1d4ed8, #15803d);
+    color: #ffffff !important;
     box-shadow: 0 0 12px rgba(59, 130, 246, 0.7);
   }
 
@@ -3235,8 +3236,8 @@ h3{
   }
 
   #modalViewProfile #vpBlockButton {
-    background: linear-gradient(135deg, #b91c1c, #f97316);
-    color: #fee2e2;
+    background: linear-gradient(135deg, #b91c1c, #c2410c) !important;
+    color: #ffffff;
     box-shadow: 0 0 12px rgba(248, 113, 113, 0.7);
   }
 
@@ -3408,8 +3409,8 @@ h3{
     padding: 8px 18px;
     border-radius: 999px;
     border: 1px solid rgba(59, 130, 246, 0.9);
-    background: linear-gradient(135deg, #1d4ed8, #22d3ee);
-    color: #e5e7eb;
+    background: linear-gradient(135deg, #1d4ed8, #0b7a9e);
+    color: #ffffff;
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
@@ -3429,8 +3430,8 @@ h3{
     padding: 8px 18px;
     border-radius: 999px;
     border: 1px solid rgba(59, 130, 246, 0.9);
-    background: linear-gradient(135deg, #1d4ed8, #22d3ee);
-    color: #e5e7eb;
+    background: linear-gradient(135deg, #1d4ed8, #0b7a9e);
+    color: #ffffff;
     font-size: 0.9rem;
     font-weight: 500;
     box-shadow: 0 0 14px rgba(59, 130, 246, 0.9);
@@ -3439,8 +3440,8 @@ h3{
   #userProfileCard.logged-in #logoutBtn {
     padding: 8px 18px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #b91c1c, #f97316);
-    color: #fee2e2;
+    background: linear-gradient(135deg, #b91c1c, #c2410c);
+    color: #ffffff;
     border: 1px solid transparent;
   }
 }

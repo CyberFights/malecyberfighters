@@ -247,6 +247,12 @@ a:hover { text-decoration: underline; }
   .gridContent { gap: var(--p-s5); }
 }
 
+/* Beside the rail there is not room for two columns until about here: the
+   welcome card stops shrinking and slides under the profile card. */
+@media (min-width: 769px) and (max-width: 899px) {
+  .container-main { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (min-width: 1000px) {
   .container { margin-left: calc(var(--p-rail) + 68px); }
 }
@@ -867,6 +873,7 @@ select {
 #dmSidebar:not(.dm-combined-list-pane):not(.dm-combined-window),
 #roomsSidebar,
 #modalLogin,
+#modalForgot,
 #modalRegister,
 #modalAdmin,
 #modalAdminPassword,
