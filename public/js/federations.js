@@ -83,6 +83,37 @@
   function session() { return MCF.session(); }
 
   /**
+   * Confirm the member is signed in before a members-only screen opens.
+   *
+   * The cached record is only a hint. It lives in browser storage that some
+   * WebViews and private windows refuse to keep, so a member can be signed in
+   * — cookie and token live, the rest of the page showing their name — with no
+   * record to find. /api/me answers from the session itself, and the confirmed
+   * record is re-cached so this module and the page agree again.
+   */
+  function ensureSession() {
+    var cached = session();
+    if (cached) return Promise.resolve(cached);
+    return MCF.getJSON('/api/me').then(function (data) {
+      if (data && data.ok && data.user && data.user.username) {
+        return typeof MCF.remember === 'function' ? MCF.remember(data.user) : data.user;
+      }
+      return null;
+    });
+  }
+
+  /** Run a members-only screen, or say why it cannot open. */
+  function withSession(message, run) {
+    return ensureSession().then(function (me) {
+      if (!me) {
+        MCF.toast(message, 'error');
+        return null;
+      }
+      return run(me);
+    });
+  }
+
+  /**
    * Keep the cached session in step with the server's copy of user.federation,
    * so the next Create press already knows the member runs a federation.
    */
@@ -97,16 +128,13 @@
         role: federation.viewerRole || (federation.isOwner ? 'owner' : 'member')
       };
     }
-    ['cw_session_v1', 'currentUser'].forEach(function (key) {
-      try {
-        var raw = localStorage.getItem(key);
-        if (!raw) return;
-        var parsed = JSON.parse(raw);
-        if (!parsed || !parsed.username) return;
-        parsed.federation = patch;
-        localStorage.setItem(key, JSON.stringify(parsed));
-      } catch (e) { /* the cache is never load-bearing */ }
-    });
+    // Written through MCF.remember, which reaches the same storage layers the
+    // session was saved in — a plain localStorage write silently does nothing
+    // on a browser that refuses it.
+    var current = session();
+    if (!current) return; // the cache is never load-bearing
+    current.federation = patch;
+    if (typeof MCF.remember === 'function') MCF.remember(current);
   }
 
   function joinPrompt(kind) {
@@ -138,11 +166,10 @@
   var state = null;
 
   function openCreate() {
-    if (!session()) {
-      MCF.toast('Sign in to create a federation', 'error');
-      return;
-    }
+    withSession('Sign in to create a federation', openCreateForMember);
+  }
 
+  function openCreateForMember() {
     MCF.getJSON('/api/federations/mine').then(function (data) {
       if (data && data.ok && data.federation) {
         if (data.federation.isOwner) {
@@ -389,11 +416,10 @@
   }
 
   function openManage() {
-    if (!session()) {
-      MCF.toast('Sign in to manage your federation', 'error');
-      return;
-    }
+    withSession('Sign in to manage your federation', openManageForMember);
+  }
 
+  function openManageForMember() {
     MCF.getJSON('/api/federations/mine').then(function (data) {
       if (!data || !data.ok) {
         MCF.toast('Could not load your federation', 'error');
@@ -1123,11 +1149,10 @@
   --------------------------------------------------------- */
 
   function openJoin() {
-    if (!session()) {
-      MCF.toast('Sign in to join a federation', 'error');
-      return;
-    }
+    withSession('Sign in to join a federation', openJoinForMember);
+  }
 
+  function openJoinForMember() {
     var box = MCF.popup({ title: 'Join a federation', label: 'Federations to join', wide: true });
     box.body.innerHTML = '<p class="small muted">Loading federations…</p>';
 
@@ -1232,21 +1257,18 @@
   --------------------------------------------------------- */
 
   function openChatroom() {
-    if (!session()) {
-      MCF.toast('Sign in to open the chatroom', 'error');
-      return;
-    }
-
-    MCF.getJSON('/api/federations/mine').then(function (data) {
-      if (!data || !data.ok) {
-        MCF.toast('Could not load your federation', 'error');
-        return;
-      }
-      if (!data.federation) {
-        joinPrompt('chatroom');
-        return;
-      }
-      showChatroom(data.federation);
+    withSession('Sign in to open the chatroom', function (me) {
+      return MCF.getJSON('/api/federations/mine').then(function (data) {
+        if (!data || !data.ok) {
+          MCF.toast('Could not load your federation', 'error');
+          return;
+        }
+        if (!data.federation) {
+          joinPrompt('chatroom');
+          return;
+        }
+        showChatroom(data.federation, me);
+      });
     });
   }
 
@@ -1255,7 +1277,7 @@
    * online members down the side. One window at a time: asking again brings
    * the open one to the front instead of stacking copies.
    */
-  function showChatroom(federation) {
+  function showChatroom(federation, viewer) {
     if (!federation.isMember) {
       MCF.toast('Only members can open this chatroom', 'error');
       return;
@@ -1266,7 +1288,8 @@
     }
 
     var timer = null;
-    var me = session();
+    // `viewer` is who the server just confirmed; session() is the cache.
+    var me = viewer || session();
     var el = document.createElement('div');
     el.className = 'mcf-fed-chat-window';
     el.setAttribute('role', 'dialog');

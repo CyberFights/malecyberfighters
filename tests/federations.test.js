@@ -387,20 +387,35 @@ test('the client module speaks the federation API', () => {
  * then federations), signed in as `boss`. The network is stubbed so the test
  * can watch exactly what the form would send.
  */
-function startClient({ mine = { ok: true, federation: null }, create, auth, username = 'boss' } = {}) {
+function startClient({
+  mine = { ok: true, federation: null },
+  create,
+  auth,
+  username = 'boss',
+  // Some browsers keep the session somewhere other than localStorage; a few
+  // refuse localStorage altogether. `cached` and `store` reproduce both.
+  cached = true,
+  store = 'localStorage',
+  me
+} = {}) {
   const dom = new JSDOM(PAGE, {
     url: 'https://male-cyber-fighters.test/',
     runScripts: 'outside-only',
     pretendToBeVisual: true
   });
   const { window } = dom;
-  window.localStorage.setItem('cw_session_v1', JSON.stringify({ username, display: username.toUpperCase() }));
+  if (cached) {
+    window[store].setItem('cw_session_v1', JSON.stringify({ username, display: username.toUpperCase() }));
+  }
   window.eval(CORE);
   window.eval(CLIENT);
 
   const calls = [];
   window.MCF.getJSON = url => {
     calls.push({ method: 'GET', url });
+    if (url === '/api/me' && me) {
+      return Promise.resolve(typeof me === 'function' ? me(url, calls) : me);
+    }
     return Promise.resolve(typeof mine === 'function' ? mine(url, calls) : mine);
   };
   window.MCF.postJSON = (url, body, method) => {
@@ -1394,6 +1409,130 @@ test('Manage can reject a join request', async () => {
 /* ---------------------------------------------------------------
    The federation chatroom — a movable window with online members
 --------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------
+   "Please sign in" — the bug where it was said to members who were
+--------------------------------------------------------------- */
+
+test('the session is found wherever the page was allowed to keep it', () => {
+  // utils.js and mobile.js keep an in-memory and a sessionStorage copy for the
+  // browsers that refuse localStorage writes. A member signed in that way is
+  // signed in — the feature modules have to see the same session they do.
+  const dom = new JSDOM(PAGE, {
+    url: 'https://male-cyber-fighters.test/',
+    runScripts: 'outside-only'
+  });
+  const { window } = dom;
+  try {
+    window.sessionStorage.setItem('cw_session_v1', JSON.stringify({ username: 'boss', display: 'Boss' }));
+    window.sessionStorage.setItem('cw_token_v1', 'tok-123');
+    window.eval(CORE);
+
+    assert.equal(window.localStorage.getItem('cw_session_v1'), null, 'localStorage is empty');
+    assert.equal(window.MCF.session().username, 'boss', 'the session is still found');
+    assert.equal(window.MCF.sessionToken(), 'tok-123', 'and so is the token');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('a browser that refuses localStorage outright does not sign the member out', () => {
+  const dom = new JSDOM(PAGE, {
+    url: 'https://male-cyber-fighters.test/',
+    runScripts: 'outside-only'
+  });
+  const { window } = dom;
+  try {
+    // Safari's private windows and some WebViews throw on every localStorage
+    // read and write. The session lands in sessionStorage instead.
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new Error('storage is blocked'); }
+    });
+    window.sessionStorage.setItem('cw_session_v1', JSON.stringify({ username: 'boss', display: 'Boss' }));
+    window.eval(CORE);
+
+    assert.equal(window.MCF.session().username, 'boss', 'the session is found in the next layer');
+    window.MCF.remember({ username: 'boss', display: 'Boss', role: 'admin' });
+    assert.equal(JSON.parse(window.sessionStorage.getItem('cw_session_v1')).role, 'admin',
+      'the confirmed record is written back to the layer that works');
+    assert.equal(window.MCF.session().role, 'admin', 'and is read back from there');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('the chatroom opens for a member whose cached record is missing', async () => {
+  const client = startClient({
+    cached: false,
+    me: { ok: true, user: { username: 'boss', display: 'Boss' } },
+    mine: url => {
+      if (url.indexOf('/presence') !== -1) return { ok: true, online: [{ username: 'boss', display: 'Boss' }] };
+      if (url.indexOf('/messages') !== -1) {
+        return { ok: true, messages: [{ from: 'boss', display: 'Boss', text: 'Doors at eight.', at: '2026-01-01T10:00:00Z' }] };
+      }
+      return { ok: true, federation: federationFixture() };
+    }
+  });
+
+  try {
+    client.window.MCFFederations.openChatroom();
+    await sleep(40);
+
+    assert.equal(client.calls[0].url, '/api/me', 'the server is asked who is signed in');
+    const win = client.document.querySelector('.mcf-fed-chat-window');
+    assert.ok(win, 'the chatroom opened instead of asking for a sign-in');
+    assert.doesNotMatch(client.document.body.textContent, /Sign in to open the chatroom/);
+    assert.match(win.textContent, /Boss you/, 'the confirmed member is still marked as themselves');
+
+    // The confirmed record is cached, so the next press need not ask again.
+    const cached = JSON.parse(client.window.localStorage.getItem('cw_session_v1'));
+    assert.equal(cached.username, 'boss');
+    assert.equal(client.calls.filter(call => call.url === '/api/me').length, 1);
+  } finally {
+    client.dom.window.close();
+  }
+});
+
+test('a signed-out visitor is still asked to sign in, and nothing is fetched', async () => {
+  const client = startClient({
+    cached: false,
+    me: { ok: false, error: 'auth_required' }
+  });
+
+  try {
+    client.window.MCFFederations.openChatroom();
+    await sleep(40);
+
+    assert.equal(client.document.querySelectorAll('.mcf-fed-chat-window').length, 0, 'no chatroom');
+    assert.match(client.document.body.textContent, /Sign in to open the chatroom/);
+    assert.deepEqual(
+      client.calls.map(call => call.url).filter(url => url !== '/api/federations/leaderboard'),
+      ['/api/me'],
+      'without a session there is no federation to load'
+    );
+  } finally {
+    client.dom.window.close();
+  }
+});
+
+test('a member whose cached record lives in a storage the browser kept can still open the chatroom', async () => {
+  const client = startClient({
+    store: 'sessionStorage',
+    mine: { ok: true, federation: federationFixture() }
+  });
+
+  try {
+    client.window.MCFFederations.openChatroom();
+    await sleep(40);
+
+    assert.equal(client.document.querySelectorAll('.mcf-fed-chat-window').length, 1, 'the chatroom opened');
+    assert.ok(!client.calls.some(call => call.url === '/api/me'), 'no extra confirmation was needed');
+    client.document.querySelector('[data-fed-chat-close]').click();
+  } finally {
+    client.dom.window.close();
+  }
+});
 
 function chatroomClient(extraMine) {
   const messages = [

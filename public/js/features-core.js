@@ -8,8 +8,9 @@
    record, achievements, preferences, message extras, room
    moderation) need the same three things on both pages:
 
-     • who is signed in   — read from the same localStorage keys
-                            every existing script already uses
+     • who is signed in   — read from the same keys and the same three
+                            storage layers every existing script
+                            already uses (see session() below)
      • an authenticated
        fetch              — cookie or bearer token, exactly like
                             utils.js authFetch
@@ -27,20 +28,115 @@
   if (window.MCF) return;
 
   var SESSION_KEYS = ['cw_session_v1', 'currentUser'];
+  var TOKEN_KEY = 'cw_token_v1';
+
+  /* Where the session lives.
+     utils.js and mobile.js write every session value to localStorage *and*
+     sessionStorage, and keep an in-memory copy for the browsers that refuse
+     both (Safari's private windows, a WebView with storage switched off, a
+     profile that has run out of quota). The member stays signed in in all of
+     those cases, because their own getSession() falls back the same way — so
+     reading localStorage alone here told signed-in members to sign in. Read
+     the same three layers, and the page's own helper first. */
+  var memoryStorage = {};
+
+  function rawGet(key) {
+    var value = null;
+    try {
+      if (typeof localStorage !== 'undefined') value = localStorage.getItem(key);
+    } catch (e) { /* that layer is blocked — try the next */ }
+    if (value != null) return value;
+    try {
+      if (typeof sessionStorage !== 'undefined') value = sessionStorage.getItem(key);
+    } catch (e) { /* blocked too */ }
+    if (value != null) return value;
+    return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+  }
+
+  function rawSet(key, value) {
+    var str = String(value);
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, str);
+    } catch (e) { /* blocked — try the next */ }
+    try {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, str);
+    } catch (e) { /* blocked too */ }
+    memoryStorage[key] = str;
+  }
+
+  /** The cached record for one key, from whichever layer the page kept it in. */
+  function storedRecord(key) {
+    var parsed = null;
+    if (typeof window.safeStorageGet === 'function') {
+      try {
+        var safe = window.safeStorageGet(key);
+        parsed = safe ? JSON.parse(safe) : null;
+      } catch (e) { parsed = null; }
+    }
+    if (!parsed) {
+      try {
+        var raw = rawGet(key);
+        parsed = raw ? JSON.parse(raw) : null;
+      } catch (e) { parsed = null; }
+    }
+    return parsed;
+  }
 
   function session() {
-    for (var i = 0; i < SESSION_KEYS.length; i++) {
+    // The page's own getSession() already resolves all three layers; use it
+    // when it exists so this module can never disagree with the rest of the UI.
+    if (typeof window.getSession === 'function') {
       try {
-        var raw = localStorage.getItem(SESSION_KEYS[i]);
-        var parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && parsed.username) return parsed;
-      } catch (e) { /* keep looking */ }
+        var current = window.getSession();
+        if (current && current.username) return current;
+      } catch (e) { /* fall through to the record lookup */ }
+    }
+    for (var i = 0; i < SESSION_KEYS.length; i++) {
+      var cached = storedRecord(SESSION_KEYS[i]);
+      if (cached && cached.username) return cached;
     }
     return null;
   }
 
   function sessionToken() {
-    try { return localStorage.getItem('cw_token_v1') || null; } catch (e) { return null; }
+    if (typeof window.getSessionToken === 'function') {
+      try {
+        var token = window.getSessionToken();
+        if (token) return token;
+      } catch (e) { /* fall through */ }
+    }
+    if (typeof window.safeStorageGet === 'function') {
+      try {
+        var safe = window.safeStorageGet(TOKEN_KEY);
+        if (safe) return safe;
+      } catch (e) { /* fall through */ }
+    }
+    return rawGet(TOKEN_KEY) || null;
+  }
+
+  /**
+   * Re-cache a member record the server has just confirmed, through the
+   * page's own writer when there is one, so every reader — this module
+   * included — sees the same session again.
+   */
+  function remember(user) {
+    if (!user || !user.username) return null;
+    var raw = JSON.stringify(user);
+    var written = false;
+    if (typeof window.setSession === 'function') {
+      try { window.setSession(user); written = true; } catch (e) { /* use the plain write */ }
+    }
+    if (!written && typeof window.safeStorageSet === 'function') {
+      try { window.safeStorageSet(SESSION_KEYS[0], raw); written = true; } catch (e) { /* plain write */ }
+    }
+    if (!written) rawSet(SESSION_KEYS[0], raw);
+    // The legacy key too: some screens still read currentUser first.
+    if (typeof window.safeStorageSet === 'function') {
+      try { window.safeStorageSet('currentUser', raw); } catch (e) { rawSet('currentUser', raw); }
+    } else {
+      rawSet('currentUser', raw);
+    }
+    return user;
   }
 
   function escapeHtml(value) {
@@ -222,6 +318,7 @@
   window.MCF = {
     session: session,
     sessionToken: sessionToken,
+    remember: remember,
     authFetch: authFetch,
     getJSON: getJSON,
     postJSON: postJSON,
