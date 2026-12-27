@@ -1224,3 +1224,37 @@ body {
   background-image: none !important;
 }
 #authScreen, #mainUI { background: transparent !important; }
+
+/* Left rail must fit the screen height: it is fixed at top:50%
+   and centred, so on shorter screens (e.g. 1366x768 laptops)
+   the enlarged buttons + stacked legal links overflowed the
+   top. Cap its height, let it scroll if ever needed, and
+   compact the buttons as the screen gets shorter. */
+@media (min-width: 769px) {
+  .container .actions {
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .container .actions::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 769px) and (max-height: 920px) {
+  .container .actions { gap: 10px; }
+  .actions .nav-group > .nav-group-toggle {
+    min-height: 48px !important;
+    padding: 12px 18px !important;
+    font-size: 15px !important;
+  }
+  #legalLinks { gap: 9px; margin-top: 12px !important; }
+  #legalLinks .small-btn { min-height: 38px !important; padding: 9px 14px !important; }
+}
+@media (min-width: 769px) and (max-height: 720px) {
+  .container .actions { gap: 8px; }
+  .actions .nav-group > .nav-group-toggle {
+    min-height: 42px !important;
+    padding: 9px 16px !important;
+    font-size: 14px !important;
+  }
+  #legalLinks { gap: 7px; margin-top: 9px !important; }
+  #legalLinks .small-btn { min-height: 33px !important; padding: 7px 12px !important; }
+}
