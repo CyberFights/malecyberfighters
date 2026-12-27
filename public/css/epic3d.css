@@ -1,0 +1,1226 @@
+/* ============================================================
+   EPIC 3D — Male Cyber Fighters main page redesign layer
+   ------------------------------------------------------------
+   Loaded AFTER polish.css. Same colour scheme, untouched:
+     page    #020617 / #05080f      ink     #e9f3fd
+     accent  #7fd8ff                cyan    #34e6ff → #00bfe0
+     ice     #b9f3ff                muted   #a9bccf
+     danger  #ff5c7a                success #6dffe7
+
+   Nothing here renames, moves or rewires anything: every id,
+   button and handler on index.html keeps working. This layer
+   only adds depth — a perspective arena behind the page,
+   floating glass slabs, a 3D action dock, extruded type and
+   pointer-tracked light. Remove the <link> and the page is
+   exactly as it was.
+   ============================================================ */
+
+:root {
+  --e-page: #020617;
+  --e-ink: #e9f3fd;
+  --e-muted: #a9bccf;
+  --e-accent: #7fd8ff;
+  --e-cyan-1: #34e6ff;
+  --e-cyan-2: #00bfe0;
+  --e-ice: #b9f3ff;
+  --e-danger: #ff5c7a;
+  --e-success: #6dffe7;
+  --e-line: rgba(127, 216, 255, 0.28);
+  --e-line-soft: rgba(148, 190, 230, 0.16);
+  --e-glass: linear-gradient(160deg, rgba(24, 40, 66, 0.34), rgba(7, 13, 24, 0.48) 55%, rgba(4, 9, 18, 0.60));
+  --e-depth: 0 30px 60px -28px rgba(0, 0, 0, 0.95),
+             0 18px 34px -18px rgba(0, 60, 90, 0.55),
+             0 1px 0 rgba(185, 243, 255, 0.16) inset,
+             0 -1px 0 rgba(0, 191, 224, 0.10) inset;
+  --e-glow: 0 0 0 1px rgba(127, 216, 255, 0.10), 0 0 34px -8px rgba(52, 230, 255, 0.45);
+}
+
+/* ============================================================
+   1. THE ARENA BEHIND THE PAGE
+   Injected by epic3d.js as .epic-scene (aria-hidden, inert).
+   A perspective grid floor, two counter-rotating reactor
+   rings, light beams and rising sparks — all in the site's
+   own cyan/ice, behind everything, pointer-events none.
+   ============================================================ */
+
+.epic-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 900px;
+  background:
+    radial-gradient(1100px 560px at 50% -12%, rgba(0, 191, 224, 0.20), transparent 62%),
+    radial-gradient(820px 480px at 88% 108%, rgba(0, 60, 122, 0.35), transparent 65%),
+    radial-gradient(700px 420px at 6% 96%, rgba(52, 230, 255, 0.10), transparent 60%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.25), rgba(2, 6, 23, 0.78) 78%);
+}
+
+/* horizon grid floor, rushing toward the viewer */
+.epic-floor {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -12%;
+  height: 58%;
+  transform: rotateX(64deg);
+  transform-origin: 50% 100%;
+  background:
+    repeating-linear-gradient(90deg, rgba(127, 216, 255, 0.32) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgba(52, 230, 255, 0.38) 0 1px, transparent 1px 46px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 34%, #000 82%, transparent);
+          mask-image: linear-gradient(180deg, transparent, #000 34%, #000 82%, transparent);
+  animation: epic-floor-rush 2.6s linear infinite;
+}
+@keyframes epic-floor-rush {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 0 0, 0 46px; }
+}
+
+/* ceiling grid, fainter — the arena has a roof of light */
+.epic-ceiling {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  top: -16%;
+  height: 42%;
+  transform: rotateX(-62deg);
+  transform-origin: 50% 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(127, 216, 255, 0.10) 0 1px, transparent 1px 88px),
+    repeating-linear-gradient(0deg, rgba(52, 230, 255, 0.10) 0 1px, transparent 1px 54px);
+  -webkit-mask-image: linear-gradient(0deg, transparent, #000 55%, transparent);
+          mask-image: linear-gradient(0deg, transparent, #000 55%, transparent);
+}
+
+/* reactor rings behind the hero */
+.epic-rings {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  width: min(880px, 120vw);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  opacity: 0.85;
+}
+.epic-rings i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 216, 255, 0.20);
+}
+.epic-rings i:nth-child(1) {
+  border-style: dashed;
+  border-color: rgba(52, 230, 255, 0.30);
+  animation: epic-spin 90s linear infinite;
+}
+.epic-rings i:nth-child(2) {
+  inset: 9%;
+  border-color: rgba(185, 243, 255, 0.14);
+  border-top-color: rgba(52, 230, 255, 0.65);
+  border-bottom-color: rgba(0, 191, 224, 0.45);
+  animation: epic-spin-rev 55s linear infinite;
+}
+.epic-rings i:nth-child(3) {
+  inset: 20%;
+  border-color: rgba(127, 216, 255, 0.10);
+  box-shadow: 0 0 90px -18px rgba(52, 230, 255, 0.55) inset;
+  animation: epic-spin 130s linear infinite;
+}
+@keyframes epic-spin     { to { transform: rotate(360deg); } }
+@keyframes epic-spin-rev { to { transform: rotate(-360deg); } }
+
+/* angled light beams sweeping the arena */
+.epic-beam {
+  position: absolute;
+  top: -20%;
+  width: 180px;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgba(127, 216, 255, 0.12), transparent);
+  transform: rotate(16deg);
+  animation: epic-beam-sweep 11s ease-in-out infinite alternate;
+}
+.epic-beam.b1 { left: 12%; }
+.epic-beam.b2 { right: 8%; animation-delay: -5s; transform: rotate(-14deg); }
+@keyframes epic-beam-sweep {
+  from { translate: -60px 0; opacity: 0.35; }
+  to   { translate: 90px 0;  opacity: 1; }
+}
+
+/* rising sparks (positions set inline by epic3d.js) */
+.epic-spark {
+  position: absolute;
+  bottom: -8px;
+  border-radius: 50%;
+  background: var(--e-ice);
+  box-shadow: 0 0 8px 1px rgba(52, 230, 255, 0.8);
+  opacity: 0;
+  animation: epic-rise linear infinite;
+}
+@keyframes epic-rise {
+  0%   { transform: translateY(0) scale(1);     opacity: 0; }
+  12%  { opacity: 0.9; }
+  100% { transform: translateY(-105vh) scale(0.4); opacity: 0; }
+}
+
+/* slow scanline sweep across the whole display */
+.epic-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 140px;
+  top: -160px;
+  background: linear-gradient(180deg, transparent, rgba(52, 230, 255, 0.055), transparent);
+  animation: epic-scan 9s linear infinite;
+}
+@keyframes epic-scan { to { transform: translateY(125vh); } }
+
+/* ============================================================
+   2. EXTRUDED TYPE
+   The masthead gets real stacked depth in the site's navy —
+   a machined metal sign, not a glow blob.
+   ============================================================ */
+
+header h1,
+.mobile-header h1 {
+  font-size: clamp(30px, 3.4vw, 46px);
+  font-weight: 850;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, var(--e-ice) 38%, var(--e-accent) 72%, var(--e-cyan-2) 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(3, 24, 44, 0.95))
+          drop-shadow(0 4px 0 rgba(2, 16, 32, 0.9))
+          drop-shadow(0 7px 14px rgba(0, 0, 0, 0.75))
+          drop-shadow(0 0 26px rgba(52, 230, 255, 0.35));
+}
+
+header .lead {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--e-accent);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 18px rgba(52, 230, 255, 0.35);
+}
+
+/* section headings: a lit edge + hard shadow, like cut plate */
+.card h3,
+.app-download-card h2 {
+  text-shadow: 0 1px 0 rgba(185, 243, 255, 0.18), 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+.home-highlight h4,
+.eyebrow {
+  text-shadow: 0 0 14px rgba(52, 230, 255, 0.55);
+}
+
+/* ============================================================
+   3. THE PAGE SLAB + FLOATING GLASS CARDS
+   Cards become thick glass plates hovering over the arena:
+   layered shadows, a top light edge, pointer-tracked sheen
+   (--mx/--my set by epic3d.js) and a gentle 3D tilt.
+   ============================================================ */
+
+@media (min-width: 769px) {
+  .container {
+    background: linear-gradient(165deg, rgba(13, 24, 42, 0.66), rgba(5, 10, 20, 0.82));
+    border: 1px solid var(--e-line-soft);
+    border-radius: 22px;
+    box-shadow: var(--e-depth), var(--e-glow);
+    /* No backdrop-filter / transform / filter here: the fixed action
+       rail lives inside .container > header, and any of those would
+       make the container its containing block and drag the rail
+       onto the page. (Caught in preview screenshot.) */
+  }
+}
+
+.card,
+.app-download-card,
+.mcf-fed-board-card,
+#userProfileCard,
+.user-profile-card,
+.me-card {
+  position: relative;
+  background: var(--e-glass);
+  border: 1px solid var(--e-line-soft);
+  border-radius: 18px;
+  box-shadow: var(--e-depth);
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1),
+              border-color 200ms ease, box-shadow 260ms ease;
+}
+
+/* light that follows the pointer across the glass */
+.card::after,
+.app-download-card::after,
+#userProfileCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%),
+              rgba(127, 216, 255, 0.14), transparent 55%);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.card:hover::after,
+.app-download-card:hover::after,
+#userProfileCard:hover::after { opacity: 1; }
+
+/* tilt is driven by --rx/--ry from epic3d.js; flat without JS */
+.card.epic-tilt,
+.home-highlight.epic-tilt,
+#userProfileCard.epic-tilt {
+  transform: perspective(1100px)
+             rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+             translateY(var(--lift, 0px));
+}
+.card:hover,
+.app-download-card:hover {
+  --lift: -5px;
+  border-color: var(--e-line);
+  box-shadow: var(--e-depth), var(--e-glow);
+}
+
+/* the hero: the arena's main screen — bigger, brighter, framed */
+.card.hero {
+  border-color: var(--e-line);
+  box-shadow: var(--e-depth), 0 0 60px -18px rgba(52, 230, 255, 0.55);
+  overflow: visible;
+}
+.card.hero::before {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--e-cyan-1), var(--e-ice), var(--e-cyan-2), transparent);
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(52, 230, 255, 0.9));
+}
+/* corner brackets, HUD-style */
+.card.hero .epic-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--e-cyan-1);
+  filter: drop-shadow(0 0 6px rgba(52, 230, 255, 0.8));
+  pointer-events: none;
+}
+.epic-corner.tl { top: -2px;    left: -2px;    border-right: 0; border-bottom: 0; border-top-left-radius: 18px; }
+.epic-corner.tr { top: -2px;    right: -2px;   border-left: 0;  border-bottom: 0; border-top-right-radius: 18px; }
+.epic-corner.bl { bottom: -2px; left: -2px;    border-right: 0; border-top: 0;    border-bottom-left-radius: 18px; }
+.epic-corner.br { bottom: -2px; right: -2px;   border-left: 0;  border-top: 0;    border-bottom-right-radius: 18px; }
+
+/* highlight trio: three plates at slightly different depths */
+.home-highlight {
+  background: linear-gradient(165deg, rgba(20, 34, 56, 0.78), rgba(6, 12, 22, 0.92));
+  border: 1px solid var(--e-line-soft);
+  border-radius: 16px;
+  box-shadow: var(--e-depth);
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 200ms ease;
+}
+.home-highlight:hover { --lift: -7px; border-color: var(--e-line); }
+
+/* logo: a floating holo tile that turns toward the pointer */
+.logo {
+  border: 1px solid var(--e-line);
+  border-radius: 16px;
+  box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.95),
+              0 0 30px -6px rgba(52, 230, 255, 0.65),
+              0 1px 0 rgba(255, 255, 255, 0.25) inset;
+  transform: perspective(600px) rotateY(-9deg) rotateX(4deg);
+  transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.brand:hover .logo { transform: perspective(600px) rotateY(7deg) rotateX(-3deg) scale(1.05); }
+
+/* profile avatar gets a reactor ring */
+.profile-avatar,
+#meAvatar {
+  box-shadow: 0 0 0 2px rgba(127, 216, 255, 0.35),
+              0 0 22px -4px rgba(52, 230, 255, 0.7),
+              0 12px 24px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* ============================================================
+   4. THE ACTION DOCK
+   The fixed rail becomes a floating 3D console angled toward
+   the page; it straightens as you reach for it. Flyout menus
+   pop toward the viewer.
+   ============================================================ */
+
+@media (min-width: 769px) {
+  .container .actions {
+    background: linear-gradient(170deg, rgba(16, 28, 48, 0.88), rgba(5, 10, 20, 0.94));
+    border: 1px solid var(--e-line-soft);
+    border-radius: 20px;
+    box-shadow: 34px 44px 70px -34px rgba(0, 0, 0, 0.95),
+                0 0 44px -16px rgba(52, 230, 255, 0.5),
+                0 1px 0 rgba(185, 243, 255, 0.14) inset;
+    transform: translateY(-50%) perspective(1200px) rotateY(7deg);
+    transform-origin: 0% 50%;
+    transition: transform 340ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .container .actions:hover,
+  .container .actions:focus-within {
+    transform: translateY(-50%) perspective(1200px) rotateY(0deg);
+  }
+
+  .actions .nav-group-toggle {
+    border-radius: 12px !important;
+    transition: background-color 160ms ease, color 160ms ease,
+                transform 160ms ease, box-shadow 160ms ease;
+  }
+  .actions .nav-group-toggle:hover:not(:disabled) {
+    transform: translateX(4px) translateZ(0) !important; /* beats polish.css flat-row rule */
+    box-shadow: -3px 0 0 var(--e-cyan-1), 0 10px 22px -14px rgba(0, 0, 0, 0.9);
+  }
+  .actions .nav-group-open > .nav-group-toggle {
+    box-shadow: -3px 0 0 var(--e-cyan-1),
+                0 0 24px -8px rgba(52, 230, 255, 0.75),
+                0 1px 0 rgba(255, 255, 255, 0.08) inset !important;
+  }
+
+  .container .actions .nav-group-menu {
+    border: 1px solid var(--e-line);
+    border-radius: 16px;
+    box-shadow: 30px 40px 70px -30px rgba(0, 0, 0, 0.97),
+                0 0 40px -14px rgba(52, 230, 255, 0.55);
+    transform-origin: 0% 20%;
+    animation: epic-menu-pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  }
+  @keyframes epic-menu-pop {
+    from { opacity: 0; transform: perspective(900px) rotateY(-14deg) translateX(-10px) scale(0.96); }
+    to   { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0) scale(1); }
+  }
+}
+
+/* ============================================================
+   4b. LEFT RAIL — EVERY CATEGORY ITS OWN COLOUR
+   Account cyan, Chatrooms violet, Community mint, Federations
+   gold, Matches red, Games magenta, Help blue. Each button is
+   tinted glass in its colour with a lit left edge; hover turns
+   the light up, and the open category fills with its gradient.
+   The flyout menu and its items inherit the same colour.
+   ============================================================ */
+
+[data-nav-group="account"]     { --nav: #34e6ff; --nav-2: #00bfe0; }
+[data-nav-group="chatrooms"]   { --nav: #a78bfa; --nav-2: #7c4dff; }
+[data-nav-group="community"]   { --nav: #2ee6a8; --nav-2: #00b386; }
+[data-nav-group="federations"] { --nav: #ffc25c; --nav-2: #ff9500; }
+[data-nav-group="matches"]     { --nav: #ff5c7a; --nav-2: #e01e4f; }
+[data-nav-group="games"]       { --nav: #ff7ad9; --nav-2: #c93bd8; }
+[data-nav-group="help"]        { --nav: #5aa2ff; --nav-2: #2f6bff; }
+
+.actions .nav-group > .nav-group-toggle {
+  position: relative;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--nav, #34e6ff) 20%, transparent),
+    color-mix(in srgb, var(--nav, #34e6ff) 6%, transparent) 62%,
+    transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--nav, #34e6ff) 38%, transparent) !important;
+  color: color-mix(in srgb, var(--nav, #34e6ff) 42%, #e9f3fd) !important;
+  box-shadow: inset 3px 0 0 var(--nav, #34e6ff),
+              0 12px 26px -18px rgba(0, 0, 0, 0.95),
+              0 0 20px -10px var(--nav, #34e6ff) !important;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--nav, #34e6ff) 55%, transparent);
+}
+
+/* glowing colour pip before the label */
+.actions .nav-group > .nav-group-toggle::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--nav, #34e6ff);
+  box-shadow: 0 0 10px 1px var(--nav, #34e6ff);
+}
+
+.actions .nav-group > .nav-group-toggle:hover:not(:disabled) {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--nav, #34e6ff) 34%, transparent),
+    color-mix(in srgb, var(--nav, #34e6ff) 12%, transparent) 65%,
+    transparent) !important;
+  border-color: color-mix(in srgb, var(--nav, #34e6ff) 65%, transparent) !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 var(--nav, #34e6ff),
+              0 16px 32px -18px rgba(0, 0, 0, 0.95),
+              0 0 30px -8px var(--nav, #34e6ff) !important;
+}
+
+/* open category: full gradient key in its own colour */
+.actions .nav-group-open > .nav-group-toggle {
+  background: linear-gradient(120deg, var(--nav, #34e6ff), var(--nav-2, #00bfe0)) !important;
+  border-color: color-mix(in srgb, var(--nav, #34e6ff) 70%, #ffffff) !important;
+  color: #04101e !important;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+              inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+              0 16px 34px -16px var(--nav, #34e6ff),
+              0 4px 0 rgba(1, 20, 36, 0.9) !important;
+}
+.actions .nav-group-open > .nav-group-toggle::before {
+  background: #04101e;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+.actions .nav-group-open > .nav-group-toggle .nav-caret { opacity: 1; }
+
+/* flyout menu + items carry the category colour */
+.actions .nav-group-menu {
+  border-color: color-mix(in srgb, var(--nav, #34e6ff) 45%, transparent) !important;
+  box-shadow: 30px 40px 70px -30px rgba(0, 0, 0, 0.97),
+              0 0 42px -14px var(--nav, #34e6ff) !important;
+}
+.actions .nav-group-menu > button:hover:not(:disabled),
+.actions .nav-group-menu > a:hover {
+  background: color-mix(in srgb, var(--nav, #34e6ff) 18%, transparent) !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 var(--nav, #34e6ff) !important;
+}
+
+/* ============================================================
+   5. CONTROLS WITH REAL DEPTH
+   Primary buttons are raised cyan keys with a hard bottom
+   edge that compresses on press; ghost buttons are glass.
+   ============================================================ */
+
+button {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset,
+              0 -3px 0 rgba(0, 90, 120, 0.55) inset,
+              0 12px 26px -12px rgba(0, 213, 255, 0.85),
+              0 4px 0 rgba(1, 40, 60, 0.9);
+  transition: transform 110ms ease, box-shadow 110ms ease, filter 140ms ease;
+}
+/* shine sweep (not on nav toggles — their badges must never clip) */
+button:not(.nav-group-toggle)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-18deg);
+  transition: left 480ms ease;
+  pointer-events: none;
+}
+button:not(.nav-group-toggle):hover:not(:disabled)::before { left: 115%; }
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset,
+              0 -1px 0 rgba(0, 90, 120, 0.55) inset,
+              0 6px 16px -10px rgba(0, 213, 255, 0.8),
+              0 1px 0 rgba(1, 40, 60, 0.9);
+}
+button.ghost,
+button.small-btn.secondary {
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.9),
+              0 1px 0 rgba(185, 243, 255, 0.10) inset;
+}
+button.ghost:hover:not(:disabled) {
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.9),
+              0 0 22px -8px rgba(52, 230, 255, 0.7),
+              0 1px 0 rgba(185, 243, 255, 0.14) inset;
+}
+
+/* inputs sink into the glass instead of sitting on it */
+input,
+select,
+textarea {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55) inset,
+              0 1px 0 rgba(185, 243, 255, 0.07);
+}
+
+/* ============================================================
+   6. WINDOWS, DIALOGS, AGE GATE
+   Popups arrive from depth; the age gate is a portal.
+   ============================================================ */
+
+.chat-popup,
+.pm-window,
+.list-popup-panel,
+.forum-panel,
+.modal-box,
+.modal-content,
+.mcf-modal-panel {
+  border: 1px solid var(--e-line) !important;
+  box-shadow: 0 50px 110px -40px rgba(0, 0, 0, 0.98),
+              0 0 60px -20px rgba(52, 230, 255, 0.5),
+              0 1px 0 rgba(185, 243, 255, 0.14) inset !important;
+  animation: epic-window-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes epic-window-in {
+  from { opacity: 0; transform: perspective(1200px) rotateX(5deg) translateY(22px) scale(0.97); }
+  to   { opacity: 1; transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1); }
+}
+
+#ageBox {
+  position: relative;
+  border: 1px solid var(--e-line) !important;
+  box-shadow: 0 60px 130px -44px rgba(0, 0, 0, 0.98),
+              0 0 90px -24px rgba(52, 230, 255, 0.65),
+              0 1px 0 rgba(185, 243, 255, 0.16) inset !important;
+  animation: epic-window-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+#confirmBtn {
+  padding: 14px 36px !important;
+  font-size: 15px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* unread badges pulse like warning lights (same pink) */
+.badge,
+.dm-unread-badge,
+.actions .nav-group-badge {
+  box-shadow: 0 0 14px -2px rgba(255, 92, 122, 0.9);
+  animation: epic-badge-pulse 1.8s ease-in-out infinite;
+}
+@keyframes epic-badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.14); }
+}
+
+/* ============================================================
+   7. SCROLL REVEAL (epic3d.js adds .epic-in)
+   ============================================================ */
+
+.epic-reveal {
+  opacity: 0;
+  transform: perspective(1100px) rotateX(7deg) translateY(34px);
+  transition: opacity 620ms ease, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.epic-reveal.epic-in {
+  opacity: 1;
+  transform: perspective(1100px) rotateX(0deg) translateY(0);
+}
+/* once revealed, tilt takes over again */
+.card.epic-reveal.epic-in.epic-tilt {
+  transform: perspective(1100px)
+             rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+             translateY(var(--lift, 0px));
+}
+
+/* ============================================================
+   8. PHONES — same arena, calmer geometry
+   ============================================================ */
+
+@media (max-width: 768px) {
+  header h1, .mobile-header h1 { font-size: 20px; letter-spacing: 0; }
+  .epic-rings { top: -6%; opacity: 0.4; }
+  .epic-beam { display: none; }
+  .card, .app-download-card, .me-card { border-radius: 16px; }
+  .mobile-header {
+    background: linear-gradient(180deg, rgba(10, 20, 38, 0.92), rgba(4, 9, 18, 0.86));
+    border-bottom: 1px solid var(--e-line-soft);
+    box-shadow: 0 22px 40px -26px rgba(0, 0, 0, 0.95);
+  }
+  .actions .nav-group-toggle,
+  .actions .nav-group-menu > button,
+  .actions .nav-group-menu > a {
+    box-shadow: 0 14px 28px -20px rgba(0, 0, 0, 0.95),
+                0 1px 0 rgba(185, 243, 255, 0.08) inset !important;
+  }
+}
+
+
+/* ============================================================
+   10. HOLOGRAM OVERDRIVE
+   Projection cone + emitter base under the page, data columns,
+   orbiting rings on the logo, a reactor ring behind the hero,
+   holographic foil + scanlines on the glass, chromatic edges,
+   title flicker/glitch, floating plates and pointer parallax
+   (--par-x/--par-y from epic3d.js; scene layers drift against
+   the pointer at different depths).
+   ============================================================ */
+
+/* parallax drift per layer (translate is separate from transform,
+   so the rings' spin and the floor's tilt keep working) */
+.epic-rings  { translate: calc(var(--par-x, 0) * -22px) calc(var(--par-y, 0) * -14px); }
+.epic-floor  { translate: calc(var(--par-x, 0) * 16px) 0; }
+.epic-ceiling{ translate: calc(var(--par-x, 0) * 10px) 0; }
+.epic-beam.b1{ margin-left: calc(var(--par-x, 0) * -30px); }
+.epic-beam.b2{ margin-right: calc(var(--par-x, 0) * 30px); }
+
+/* projection cone: light thrown up from an emitter under the arena */
+.epic-cone {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: min(980px, 130vw);
+  height: 86%;
+  transform: translateX(-50%);
+  clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0);
+  background: linear-gradient(0deg,
+    rgba(52, 230, 255, 0.20), rgba(127, 216, 255, 0.07) 45%, transparent 78%);
+  filter: blur(6px);
+  animation: epic-cone-pulse 4.5s ease-in-out infinite alternate;
+}
+@keyframes epic-cone-pulse {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+/* emitter base: glowing ellipse the hologram stands on */
+.epic-base {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  width: min(760px, 110vw);
+  height: 190px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid rgba(52, 230, 255, 0.55);
+  box-shadow: 0 0 70px -6px rgba(52, 230, 255, 0.8),
+              0 0 130px -10px rgba(0, 191, 224, 0.6) inset;
+  background: radial-gradient(ellipse at center,
+    rgba(52, 230, 255, 0.28), rgba(0, 191, 224, 0.08) 55%, transparent 72%);
+  animation: epic-cone-pulse 4.5s ease-in-out infinite alternate-reverse;
+}
+
+/* falling data columns at the arena edges */
+.epic-column {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: repeating-linear-gradient(180deg,
+    rgba(127, 216, 255, 0.55) 0 10px, transparent 10px 26px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+          mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  opacity: 0.5;
+  animation: epic-data-fall 1.6s linear infinite;
+}
+.epic-column.c1 { left: 4%; }
+.epic-column.c2 { left: 7.5%; animation-duration: 2.3s; opacity: 0.3; }
+.epic-column.c3 { right: 4%; animation-duration: 1.9s; }
+.epic-column.c4 { right: 7.5%; animation-duration: 2.7s; opacity: 0.3; }
+@keyframes epic-data-fall { to { background-position: 0 26px; } }
+
+/* masthead: hologram flicker + occasional glitch (JS adds .epic-glitch) */
+header h1, .mobile-header h1 { animation: epic-holo-flicker 7s linear infinite; }
+@keyframes epic-holo-flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.72; }
+  94% { opacity: 1; }
+  96% { opacity: 0.85; }
+  97% { opacity: 1; }
+}
+header h1.epic-glitch, .mobile-header h1.epic-glitch {
+  animation: epic-glitch 260ms steps(2, end) 1;
+}
+@keyframes epic-glitch {
+  0%   { translate: 0 0;    filter: drop-shadow(3px 0 0 rgba(255, 92, 122, 0.8)) drop-shadow(-3px 0 0 rgba(52, 230, 255, 0.9)); }
+  35%  { translate: -3px 1px; filter: drop-shadow(-4px 0 0 rgba(255, 92, 122, 0.8)) drop-shadow(4px 0 0 rgba(52, 230, 255, 0.9)); }
+  70%  { translate: 2px -1px; filter: drop-shadow(2px 0 0 rgba(255, 122, 217, 0.8)) drop-shadow(-2px 0 0 rgba(52, 230, 255, 0.9)); }
+  100% { translate: 0 0; }
+}
+
+/* glass plates: faint scanlines baked in + chromatic fringe edges */
+.card, .app-download-card, #userProfileCard, .me-card {
+  background:
+    repeating-linear-gradient(0deg, rgba(185, 243, 255, 0.028) 0 1px, transparent 1px 4px),
+    var(--e-glass);
+  box-shadow: var(--e-depth),
+              -2px 0 18px -8px rgba(255, 92, 122, 0.35),
+               2px 0 18px -8px rgba(52, 230, 255, 0.45);
+}
+/* hero foil: iridescent band endlessly sweeping the glass */
+.card.hero::after {
+  opacity: 0.65;
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(127, 216, 255, 0.16), transparent 55%),
+    linear-gradient(115deg, transparent 32%,
+      rgba(127, 216, 255, 0.13) 45%, rgba(255, 122, 217, 0.10) 52%,
+      rgba(52, 230, 255, 0.13) 60%, transparent 74%);
+  background-size: 100% 100%, 260% 260%;
+  animation: epic-foil 8s ease-in-out infinite alternate;
+}
+@keyframes epic-foil {
+  from { background-position: 0 0, 110% 0; }
+  to   { background-position: 0 0, -60% 0; }
+}
+.card.hero { isolation: isolate; }
+.card.hero .epic-corner { animation: epic-corner-pulse 2.6s ease-in-out infinite alternate; }
+@keyframes epic-corner-pulse {
+  from { filter: drop-shadow(0 0 3px rgba(52, 230, 255, 0.55)); }
+  to   { filter: drop-shadow(0 0 11px rgba(52, 230, 255, 1)); }
+}
+
+/* reactor ring turning in 3D behind the hero card */
+.holo-hero-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(560px, 92%);
+  aspect-ratio: 1;
+  margin: 0;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px dashed rgba(52, 230, 255, 0.4);
+  box-shadow: 0 0 60px -12px rgba(52, 230, 255, 0.7);
+  z-index: -1;
+  pointer-events: none;
+  animation: epic-ring-3d 26s linear infinite;
+}
+.holo-hero-ring::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px solid rgba(185, 243, 255, 0.35);
+  border-top-color: rgba(52, 230, 255, 0.95);
+  border-bottom-color: rgba(255, 122, 217, 0.55);
+}
+@keyframes epic-ring-3d {
+  from { transform: perspective(900px) rotateX(64deg) rotateZ(0deg); }
+  to   { transform: perspective(900px) rotateX(64deg) rotateZ(360deg); }
+}
+
+/* logo: two orbit rings gyroscoping around the tile */
+.logo { position: relative; overflow: visible; }
+.logo img, .logo .holo-avatar { border-radius: 16px !important; }
+.holo-orbit {
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.holo-orbit i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(52, 230, 255, 0.55);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  border-bottom-color: transparent;
+  filter: drop-shadow(0 0 7px rgba(52, 230, 255, 0.85));
+}
+.holo-orbit i:nth-child(1) { animation: epic-orbit-a 7s linear infinite; }
+.holo-orbit i:nth-child(2) {
+  inset: -7px;
+  border-color: rgba(255, 122, 217, 0.4);
+  border-top-color: rgba(127, 216, 255, 0.9);
+  border-bottom-color: transparent;
+  animation: epic-orbit-b 11s linear infinite reverse;
+}
+@keyframes epic-orbit-a {
+  from { transform: rotateX(72deg) rotateZ(0deg); }
+  to   { transform: rotateX(72deg) rotateZ(360deg); }
+}
+@keyframes epic-orbit-b {
+  from { transform: rotateY(68deg) rotateZ(0deg); }
+  to   { transform: rotateY(68deg) rotateZ(360deg); }
+}
+
+/* plates hover-bob at different phases (translate, so tilt still works) */
+.home-highlight:nth-child(1) { animation: epic-bob 5.2s ease-in-out infinite alternate; }
+.home-highlight:nth-child(2) { animation: epic-bob 6.1s ease-in-out -2s infinite alternate; }
+.home-highlight:nth-child(3) { animation: epic-bob 5.6s ease-in-out -4s infinite alternate; }
+#userProfileCard { animation: epic-bob 7s ease-in-out -1.5s infinite alternate; }
+@keyframes epic-bob {
+  from { translate: 0 -3px; }
+  to   { translate: 0 4px; }
+}
+
+/* dock: steeper 3D angle, buttons pop toward the viewer on hover */
+@media (min-width: 769px) {
+  .container .actions {
+    transform: translateY(-50%) perspective(1000px) rotateY(12deg) rotateX(1.5deg);
+  }
+  .container .actions:hover,
+  .container .actions:focus-within {
+    transform: translateY(-50%) perspective(1000px) rotateY(0deg) rotateX(0deg);
+  }
+  .actions .nav-group > .nav-group-toggle:hover:not(:disabled) {
+    transform: translateX(6px) scale(1.035) !important;
+  }
+}
+
+/* primary buttons become lit hologram keys */
+button:not(.ghost):not(.nav-group-toggle) {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset,
+              0 -3px 0 rgba(0, 90, 120, 0.55) inset,
+              0 14px 30px -12px rgba(0, 213, 255, 0.95),
+              0 0 26px -8px rgba(52, 230, 255, 0.9),
+              0 4px 0 rgba(1, 40, 60, 0.9);
+}
+
+@media (max-width: 768px) {
+  .epic-column.c2, .epic-column.c4 { display: none; }
+  .holo-orbit { inset: -11px; }
+}
+
+
+/* ============================================================
+   11. BIG FLOATING BUTTONS, TRANSPARENT DOCK
+   The rail slab is gone — background, border and shadow all
+   transparent, so the coloured buttons float straight over
+   the arena hologram. Buttons are bigger (taller, larger
+   type, bigger pip) with real air between them, and their
+   fills are mostly transparent tinted glass; the colour
+   lives in the edge, pip, text and glow.
+   ============================================================ */
+
+.actions {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@media (min-width: 769px) {
+  .container .actions {
+    gap: 14px;
+    padding: 6px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 768px) {
+  .actions { gap: 12px; }
+}
+.actions .nav-group { gap: 10px; }
+
+/* bigger buttons */
+.actions .nav-group > .nav-group-toggle {
+  min-height: 58px;
+  padding: 16px 20px !important;
+  padding-right: 34px !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 16px !important;
+  /* mostly transparent fill — arena shows through */
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--nav, #34e6ff) 13%, transparent),
+    color-mix(in srgb, var(--nav, #34e6ff) 4%, transparent) 62%,
+    transparent) !important;
+}
+.actions .nav-group > .nav-group-toggle::before {
+  width: 11px;
+  height: 11px;
+  margin-right: 13px;
+}
+.actions .nav-group > .nav-group-toggle:hover:not(:disabled) {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--nav, #34e6ff) 26%, transparent),
+    color-mix(in srgb, var(--nav, #34e6ff) 9%, transparent) 65%,
+    transparent) !important;
+}
+/* open category stays filled, but as translucent hologram glass */
+.actions .nav-group-open > .nav-group-toggle {
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--nav, #34e6ff) 88%, transparent),
+    color-mix(in srgb, var(--nav-2, #00bfe0) 82%, transparent)) !important;
+}
+
+/* flyout items grow to match, menu glass goes transparent too */
+.actions .nav-group-menu {
+  gap: 8px;
+  background: color-mix(in srgb, #05080f 55%, transparent) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.actions .nav-group-menu > button,
+.actions .nav-group-menu > a {
+  padding: 13px 16px !important;
+  font-size: 14.5px !important;
+  border-radius: 12px !important;
+}
+
+/* legal links at the foot of the rail get breathing room too */
+#legalLinks { gap: 10px; margin-top: 18px !important; }
+#legalLinks .small-btn { padding: 9px 13px; font-size: 12.5px; }
+
+
+/* ============================================================
+   12. EVERY SECTION, SAME AESTHETIC
+   Coverage for the rest of the current index layout so no
+   window falls back to flat grey: age gate, DM toast, mobile
+   header/me-card, download cards, roster/forum/archive rows,
+   tag picker, photo manager, assistance, support, story
+   editor, profile card, account settings and every modal
+   shell (several carry inline #111 backgrounds — overridden).
+   ============================================================ */
+
+#introGif { filter: drop-shadow(0 0 34px rgba(52, 230, 255, 0.45)); }
+
+#dmNotification {
+  border: 1px solid var(--e-line) !important;
+  box-shadow: var(--e-depth), 0 0 36px -10px rgba(52, 230, 255, 0.7) !important;
+  animation: epic-window-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+/* mobile chrome */
+.mobile-header, .me-card {
+  background: linear-gradient(165deg, rgba(18, 30, 50, 0.82), rgba(6, 12, 22, 0.92));
+  border: 1px solid var(--e-line-soft);
+  border-radius: 18px;
+  box-shadow: var(--e-depth);
+}
+.me-card { padding: 16px; }
+
+/* footer download blocks */
+.download-apps { display: flex; flex-wrap: wrap; gap: 16px; }
+.download-app {
+  flex: 1 1 260px;
+  background: var(--e-glass);
+  border: 1px solid var(--e-line-soft);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--e-depth);
+  transition: transform 240ms ease, border-color 200ms ease;
+}
+.download-app:hover { transform: translateY(-4px); border-color: var(--e-line); }
+.download-app-label {
+  display: block; margin-bottom: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--e-accent);
+  text-shadow: 0 0 14px rgba(52, 230, 255, 0.5);
+}
+.download-platforms a { color: var(--e-accent); }
+.download-platforms { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.footer-brand {
+  margin-top: 22px; text-align: center;
+  font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--e-accent); text-shadow: 0 0 22px rgba(52, 230, 255, 0.6);
+}
+
+/* every modal/popup shell becomes hologram glass, inline styles or not */
+[id^="modal"] > div,
+.popup > div,
+.support-mobile,
+.assistance-panel,
+.forum-panel,
+.list-popup-panel,
+.pc-popup,
+#storyPopup > div,
+#profileCardPopup > div {
+  background: var(--e-glass) !important;
+  border: 1px solid var(--e-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 50px 110px -40px rgba(0, 0, 0, 0.98),
+              0 0 60px -20px rgba(52, 230, 255, 0.5),
+              0 1px 0 rgba(185, 243, 255, 0.14) inset !important;
+  color: var(--e-ink);
+}
+.modal-scroll {
+  background: rgba(4, 9, 17, 0.55);
+  border: 1px solid var(--e-line-soft);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.modal-scroll h3 { color: var(--e-accent); }
+
+/* chat windows: header, feed, online/members, composer */
+.chat-header, .side-panel-header, .forum-panel-header, .assistance-header {
+  background: linear-gradient(180deg, rgba(18, 30, 50, 0.95), rgba(8, 14, 24, 0.95)) !important;
+  border-bottom: 1px solid var(--e-line-soft) !important;
+}
+.public-feed, .assistance-messages, .forum-thread-content {
+  background:
+    repeating-linear-gradient(0deg, rgba(185, 243, 255, 0.022) 0 1px, transparent 1px 4px),
+    rgba(4, 9, 17, 0.55);
+}
+.online-list, .room-members-panel, .dm-list, .rooms-list {
+  background: rgba(6, 11, 20, 0.6);
+  border-left: 1px solid var(--e-line-soft);
+}
+.chat-input, .assistance-input-bar, .forum-reply-composer {
+  background: rgba(8, 14, 24, 0.92);
+  border-top: 1px solid var(--e-line-soft);
+}
+.message, .forum-original-post, .forum-replies > * {
+  border: 1px solid var(--e-line-soft);
+  box-shadow: 0 12px 26px -20px rgba(0, 0, 0, 0.95);
+}
+
+/* roster / archives / forums / leaderboard rows */
+.roster-user, .user-row, .story-item, .forum-item, .dm-item, .room-item,
+#newMembersList > *, #recentForumsList > *, #federationLeaderboard > * {
+  background: linear-gradient(120deg, rgba(127, 216, 255, 0.07), rgba(127, 216, 255, 0.02)) !important;
+  border: 1px solid var(--e-line-soft) !important;
+  border-radius: 12px !important;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.roster-user:hover, .user-row:hover, .story-item:hover, .forum-item:hover,
+.dm-item:hover, .room-item:hover {
+  transform: translateX(4px);
+  border-color: var(--e-line) !important;
+  box-shadow: -3px 0 0 var(--e-cyan-1), 0 14px 30px -20px rgba(0, 0, 0, 0.95);
+}
+
+/* profile building blocks */
+.tag-picker-section, .profile-photo-manager, .profile-gallery-section,
+.pm-section, .forum-field {
+  background: rgba(8, 14, 24, 0.55);
+  border: 1px solid var(--e-line-soft);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.tag-list > *, .tag-picker-slot button {
+  border: 1px solid var(--e-line);
+  border-radius: 999px;
+  box-shadow: 0 0 16px -8px rgba(52, 230, 255, 0.8);
+}
+.profile-photo-grid > * {
+  border: 1px solid var(--e-line-soft);
+  border-radius: 12px;
+  box-shadow: 0 16px 32px -20px rgba(0, 0, 0, 0.95);
+}
+.vp-avatar-frame {
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgba(127, 216, 255, 0.35),
+              0 0 34px -6px rgba(52, 230, 255, 0.75);
+}
+.assistance-avatar {
+  border: 1px solid var(--e-line);
+  border-radius: 16px;
+  box-shadow: 0 0 36px -10px rgba(52, 230, 255, 0.75);
+}
+#adminTable th { color: var(--e-accent); }
+#adminTable tr:hover td { background: rgba(127, 216, 255, 0.07); }
+
+
+/* ============================================================
+   13. SMALL BUTTONS SPACED VERTICALLY
+   The smaller buttons — flyout/menu items, legal links and
+   other small-btn stacks — get a real vertical rhythm: taller
+   hit areas, generous gaps, stacked one per row instead of
+   crammed side by side.
+   ============================================================ */
+
+.actions .nav-group-menu {
+  gap: 16px;
+  padding: 18px;
+}
+.actions .nav-group-menu > button,
+.actions .nav-group-menu > a {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 16px 18px !important;
+  text-align: left;
+  line-height: 1.35;
+}
+.actions .nav-group { gap: 16px; }
+
+/* legal links: one per row, well apart, under the categories */
+#legalLinks {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 26px !important;
+}
+#legalLinks .small-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 13px 16px;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* other small-button stacks breathe the same way */
+.pm-buttons, .forum-form-actions, .forum-panel-actions,
+.assistance-quick-replies, .download-platforms {
+  gap: 14px;
+}
+.assistance-quick-replies button,
+#modTimeoutPresets button {
+  margin: 0 0 12px;
+  padding: 11px 15px;
+}
+#rosterPagination, #archivesPagination { gap: 16px !important; margin-top: 20px !important; }
+.chat-header-actions { display: flex; gap: 12px; align-items: center; }
+
+@media (max-width: 768px) {
+  .actions .nav-group-menu { gap: 14px; padding: 16px; }
+  #legalLinks { gap: 12px; }
+}
+
+
+/* ============================================================
+   14. ANIMATED WRESTLING-MOVE BACKGROUND
+   Four hologram move images (suplex, dropkick, powerbomb,
+   top-rope dive) cycle behind everything: 8s each, crossfade
+   with a slow Ken Burns zoom/pan, dimmed under a navy shade
+   so text stays readable. Images live in public/img/epic-bg/
+   (path is relative to this file in public/css/).
+   ============================================================ */
+
+.epic-move {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center 38%;
+  opacity: 0;
+  filter: brightness(1.08) saturate(1.25);
+  will-change: opacity, transform;
+  animation: epic-move-cycle 32s linear infinite;
+}
+.epic-move.m1 { background-image: url("../img/epic-bg/move-suplex.webp");        animation-delay: -2s; }
+.epic-move.m2 { background-image: url("../img/epic-bg/move-dropkick.webp");      animation-delay: 6s; }
+.epic-move.m3 { background-image: url("../img/epic-bg/move-powerbomb.webp");     animation-delay: 14s; }
+.epic-move.m4 { background-image: url("../img/epic-bg/move-top-rope-dive.webp"); animation-delay: 22s; }
+@keyframes epic-move-cycle {
+  0%   { opacity: 0;    transform: scale(1.06) translateX(-1.2%); }
+  4%   { opacity: 0.95; }
+  21%  { opacity: 0.95; }
+  25%  { opacity: 0;    transform: scale(1.16) translateX(1.2%); }
+  100% { opacity: 0;    transform: scale(1.16) translateX(1.2%); }
+}
+/* navy shade over the moves, under the grid — keeps copy readable */
+.epic-move-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 75% at 50% 42%, rgba(2, 6, 17, 0.05), rgba(2, 6, 17, 0.45) 82%),
+    linear-gradient(180deg, rgba(2, 6, 17, 0.30), rgba(2, 6, 17, 0.04) 40%, rgba(2, 6, 17, 0.45));
+}
+@media (max-width: 768px) {
+  .epic-move { background-position: center 30%; filter: brightness(0.5) saturate(1.1); }
+}
+
+/* ============================================================
+   9. REDUCED MOTION — depth stays, movement stops
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .epic-move, .epic-floor, .epic-rings i, .epic-beam, .epic-spark, .epic-cone,
+  .epic-base, .epic-column, .holo-hero-ring, .holo-orbit i,
+  .home-highlight, #userProfileCard, header h1, .mobile-header h1,
+  .card.hero::after, .card.hero .epic-corner,
+  .epic-scan, .badge, .dm-unread-badge,
+  .chat-popup, .pm-window, .modal-box, .modal-content, #ageBox {
+    animation: none !important;
+  }
+  .epic-reveal { opacity: 1; transform: none; }
+  .container .actions, .logo { transform: none; }
+  .container .actions { transform: translateY(-50%); }
+}
+
+[data-nav-group] > h4 { color: var(--nav, var(--e-accent)); text-shadow: 0 0 14px color-mix(in srgb, var(--nav, #34e6ff) 55%, transparent); }
+
+/* translucent shell over the move background (no backdrop-filter:
+   it would trap the fixed left rail inside the container) */
+.container {
+  background: linear-gradient(180deg, rgba(8, 14, 24, 0.15), rgba(5, 9, 17, 0.28)) !important;
+}
+
+/* mobile.html: its body carries a static background image that
+   would bury the animated move backdrop (scene sits at z -2).
+   The moves replace it; navy stays on html as the base. */
+html { background: #020617; }
+body {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+#authScreen, #mainUI { background: transparent !important; }
